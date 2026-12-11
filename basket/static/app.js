@@ -2,6 +2,11 @@
 
 const $ = id => document.getElementById(id);
 const format = value => Number(value).toLocaleString("en-GB");
+const sizeSharePercent = new Intl.NumberFormat("en-GB", {style: "percent", maximumFractionDigits: 1});
+const sizeGroups = [
+    ["1 product", "--size-one"], ["2 products", "--size-two"],
+    ["3 products", "--size-three"], ["4+ products", "--size-four-plus"],
+];
 const filterForm = $("filters");
 let filters = new URLSearchParams();
 let state = {revision: 0};
@@ -208,6 +213,23 @@ function draw(id, rows, key, kind) {
         ctx.fillText("No data for these filters", 10, 24);
         return;
     }
+    if (kind === "pie") {
+        const total = rows.reduce((sum, row) => sum + row.baskets, 0);
+        const x = width / 2, y = height / 2;
+        const radius = Math.max(0, Math.min(x, y) - 6);
+        let start = -Math.PI / 2;
+        for (const row of rows) {
+            const end = start + 2 * Math.PI * row.baskets / total;
+            ctx.beginPath();
+            if (row.baskets < total) ctx.moveTo(x, y);
+            ctx.arc(x, y, radius, start, end);
+            ctx.closePath();
+            ctx.fillStyle = color(row.color);
+            ctx.fill();
+            start = end;
+        }
+        return;
+    }
     const max = Math.max(1, ...rows.map(row => row.baskets));
     if (kind === "bar") {
         const margin = Math.min(144, width * 0.43);
@@ -293,9 +315,20 @@ async function overview(version) {
         card.append(element("b", format(value)), element("span", label));
         return card;
     }));
+    const shares = sizeGroups.map(([label, color]) => ({label, color, baskets: 0}));
+    for (const row of data.sizes) shares[Math.min(row.size, 4) - 1].baskets += row.baskets;
+    $("size-share-legend").replaceChildren(...shares.map(({label, color, baskets}) => {
+        const item = element("li");
+        const marker = element("span", undefined, "size-share-marker");
+        marker.style.color = `var(${color})`;
+        const share = summary.baskets ? sizeSharePercent.format(baskets / summary.baskets) : "—";
+        item.append(marker, element("b", label), element("span", `${format(baskets)} · ${share}`, "size-share-value"));
+        return item;
+    }));
     drawList = [
         ["monthly", data.monthly, "month", "line"], ["featured", data.featured, "item", "bar"],
-        ["sizes", data.sizes, "size", "column"], ["members", data.members, "member", "bar"],
+        ["sizes", data.sizes, "size", "column"], ["size-share", shares.filter(row => row.baskets > 0), "label", "pie"],
+        ["members", data.members, "member", "bar"],
     ];
     drawList.forEach(args => draw(...args));
     table("least-table", ["Product", "Baskets", "Record rows"],

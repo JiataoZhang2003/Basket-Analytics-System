@@ -68,11 +68,11 @@ async function main() {
             await shown("38,006");
             await screenshot("04-import-audit");
         });
-        await check("Render real overview and four non-empty charts", async () => {
+        await check("Render five overview charts and update basket size shares with filters", async () => {
             await nav("Overview");
             await shown("14,963");
             await screenshot("01-overview");
-            for (const id of ["monthly", "featured", "sizes", "members"]) {
+            for (const id of ["monthly", "featured", "sizes", "size-share", "members"]) {
                 const canvas = page.locator("#" + id);
                 await canvas.evaluate(node => {
                     const pixels = node.getContext("2d").getImageData(0, 0, node.width, node.height).data;
@@ -83,8 +83,21 @@ async function main() {
                     }
                     if (gold < 100) throw new Error("Chart did not render gold data marks");
                 });
-                await canvas.locator("..").screenshot({path: path.join(evidence, "chart-" + id + ".png")});
+                await canvas.locator(id === "size-share" ? "xpath=../.." : "..").screenshot({path: path.join(evidence, "chart-" + id + ".png")});
             }
+            const shareValues = values => page.waitForFunction(expected => {
+                const entries = [...document.querySelectorAll("#size-share-legend .size-share-value")];
+                return entries.length === expected.length && entries.every((entry, i) => entry.textContent === expected[i]);
+            }, values);
+            await shareValues(["205 · 1.4%", "10,012 · 66.9%", "2,727 · 18.2%", "2,019 · 13.5%"]);
+            await page.locator("#filters [name=size]").fill("2");
+            await page.getByRole("button", {name: "Apply", exact: true}).click();
+            await shareValues(["0 · 0%", "10,012 · 100%", "0 · 0%", "0 · 0%"]);
+            await page.locator("#filters [name=member]").fill("99999");
+            await page.getByRole("button", {name: "Apply", exact: true}).click();
+            await shareValues(["0 · —", "0 · —", "0 · —", "0 · —"]);
+            await page.getByRole("button", {name: "Reset", exact: true}).click();
+            await shareValues(["205 · 1.4%", "10,012 · 66.9%", "2,727 · 18.2%", "2,019 · 13.5%"]);
         });
         await check("Preview member purchase days and record rows in SQL and export all matching members", async () => {
             await nav("SQL reports");

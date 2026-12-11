@@ -50,7 +50,9 @@
       <article class="card chart"><h2>Monthly basket activity</h2><p>Baskets per calendar month</p><canvas id="monthly" aria-label="Monthly basket activity"></canvas></article>
       <article class="card chart"><h2>Most frequent products</h2><p>Baskets containing each product</p><canvas id="featured" aria-label="Most frequent products"></canvas></article>
       <article class="card chart"><h2>Basket size</h2><p>Baskets by number of distinct products</p><canvas id="sizes" aria-label="Basket size distribution"></canvas></article>
-      <article class="card chart"><h2>Most active members</h2><p>Baskets per member</p><canvas id="members" aria-label="Most active members"></canvas>
+      <article class="card chart"><h2>Basket size share</h2><p>Share of baskets by number of distinct products</p>
+        <div class="size-share"><canvas id="size-share" aria-hidden="true"></canvas><ul id="size-share-legend" aria-label="Basket size shares"></ul></div></article>
+      <article class="card chart member-chart"><h2>Most active members</h2><p>Baskets per member</p><canvas id="members" aria-label="Most active members"></canvas>
         <a class="button member-export">Export all matching members ↓</a></article>
     </div>
     <div class="chart-grid">

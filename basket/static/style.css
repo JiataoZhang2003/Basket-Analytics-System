@@ -14,6 +14,10 @@
     --gold-ink: #22190e;
     --chart-bar: #b68a4d;
     --chart-grid: #493e32;
+    --size-one: #7aa8a6;
+    --size-two: var(--gold);
+    --size-three: #bd8c86;
+    --size-four-plus: #9b99c4;
     --error: #ffac99;
     color: var(--ink);
     background: var(--background);
@@ -194,6 +198,13 @@ h2 { margin-bottom: 7px; font-size: 19px; line-height: 1.22; letter-spacing: -.0
 .chart { border-top-color: #725a37; }
 .chart p { margin-top: 0; font-size: 13px; }
 .chart canvas { display: block; width: 100%; height: 238px; }
+.member-chart { grid-column: 1 / -1; }
+.size-share { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: center; gap: 10px; }
+#size-share-legend { list-style: none; margin: 0; padding: 0; }
+#size-share-legend li { display: grid; grid-template-columns: 10px minmax(0,1fr); gap: 2px 8px; margin: 0 0 9px; font-size: 13px; }
+#size-share-legend li:last-child { margin-bottom: 0; }
+.size-share-marker { width: 10px; height: 10px; margin-top: 5px; border-radius: 3px; background: currentColor; }
+.size-share-value { grid-column: 2; color: var(--muted); font-variant-numeric: tabular-nums; }
 .table-wrap { overflow: auto; }
 .table-wrap p { margin: 8px 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }

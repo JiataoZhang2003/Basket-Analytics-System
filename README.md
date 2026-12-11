@@ -26,7 +26,7 @@ The browser and command-line import expect UTF-8 CSV with Member_number, Date an
 
 | View | Operations |
 |---|---|
-| Overview | Compare baskets, members, products, record rows and basket-product lines. View four charts and tables for least frequent products and repeat purchases. Export counts for every matching member. |
+| Overview | Compare baskets, members, products, record rows and basket-product lines. The basket size pie shows the shares of baskets with 1, 2, 3 and 4+ distinct products under the current filters. Export counts for every matching member. |
 | Baskets | Page through saved baskets. Create, edit or delete a basket. Each item row includes its record-row count. |
 | Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. Inspect support, confidence and lift separately. |
 | SQL reports | Run reports for the current selection. Example SQL and bound values are in evidence/sql_examples.txt. The member purchase-days report previews up to 25 matches and exports all matching members. |
@@ -79,7 +79,7 @@ The evidence builder expects the bundled database at its original import revisio
 | evidence/results.json | Full analytics, graph outputs, import audit and two time splits for recommendation evaluation |
 | evidence/member_activity.csv | Purchase days and source record rows for each of the 3,898 members |
 | evidence/01-overview.png through 07-member-sql.png | Captured browser screenshots, including the combined SQL filter and the member report preview |
-| evidence/chart-*.png | Four chart images |
+| evidence/chart-*.png | Five chart images |
 | evidence/unit-tests.txt and evidence/browser-tests.txt | Verification logs |
 | evidence/reflection-evidence.json | SQL and graph counterexamples plus results from the two-cutoff threshold sensitivity check |
 
