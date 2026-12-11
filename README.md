@@ -51,6 +51,16 @@ The browser calls the Python Dashboard, which composes a CsvLoader, BasketReposi
 
 If an active filter makes the anchor appear in every selected basket, lift is 1 for every observed neighbour. Widen the filters for a broader comparison.
 
+## Project structure
+
+| Path | Role |
+|---|---|
+| `run.py`, `config.json` | Application entry point and runtime defaults |
+| `basket/domain.py` | CSV validation, filter parsing and the item co-occurrence graph |
+| `basket/repository.py`, `basket/schema.sql` | SQLite storage, constraints, transactions and SQL reports |
+| `basket/web.py`, `basket/static/` | HTTP routes, CSV downloads and browser user interface |
+| `data/`, `tests/`, `evidence/` | Source CSV, ready-to-run SQLite database, tests and verification outputs |
+
 ## Tests and evidence
 
     python -m unittest discover -s tests -v
