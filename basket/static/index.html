@@ -81,6 +81,11 @@
       <label>Max BFS depth<input type="number" name="depth" min="0" max="5" value="2"></label>
       <button class="primary">Explore</button>
     </form>
+    <article class="card" id="co-occurrence-network">
+      <h2>Product co-occurrence network</h2>
+      <p id="network-note">Choose a starting product to see its direct neighbours.</p>
+      <canvas id="network-canvas" role="img" hidden aria-describedby="network-note"></canvas>
+    </article>
     <div class="chart-grid">
       <article class="card"><h2>Common pairs</h2><div id="pairs" class="table-wrap"></div></article>
       <article class="card"><h2>Related products</h2><p id="anchor-summary"></p><p id="anchor-note" hidden></p><div id="recommendations" class="table-wrap"></div>

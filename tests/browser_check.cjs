@@ -203,6 +203,32 @@ async function main() {
             await page.getByRole("button", {name: "Reset", exact: true}).click();
             await page.getByText(/lift equals 1 for its neighbours/).waitFor({state: "hidden"});
         });
+        await check("Co-occurrence network renders ranked edges and handles an empty threshold", async () => {
+            await page.locator("#graph-form [name=rank]").selectOption("count");
+            await page.getByRole("button", {name: "Explore", exact: true}).click();
+            const network = page.getByRole("img", {
+                name: /Co-occurrence network for whole milk.*1\. other vegetables, 222 shared baskets.*6\. tropical fruit, 123 shared baskets/,
+            });
+            await network.waitFor({state: "visible"});
+            await network.evaluate(canvas => {
+                const {width, height} = canvas;
+                const x = Math.floor(width / 2);
+                const y = Math.floor(height / 2 - 22 * window.devicePixelRatio);
+                const pixel = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+                if (pixel[3] !== 255 || pixel[0] < 180 || pixel[0] <= pixel[2]) {
+                    throw new Error("Network did not draw its highlighted starting product");
+                }
+            });
+            await page.locator("#co-occurrence-network").screenshot({path: path.join(evidence, "09-co-occurrence-network.png")});
+            const minimum = page.locator("#graph-form [name=minimum]");
+            await minimum.fill("10000");
+            await page.getByRole("button", {name: "Explore", exact: true}).click();
+            await shown("No direct neighbours meet the current filters and threshold.");
+            await page.locator("#network-canvas").waitFor({state: "hidden"});
+            await minimum.fill("10");
+            await page.getByRole("button", {name: "Explore", exact: true}).click();
+            await network.waitFor({state: "visible"});
+        });
         await check("Create, update, filter and delete a basket through the UI", async () => {
             await nav("Baskets");
             await page.getByText(/Page 1 of .*14,963 baskets/).waitFor();

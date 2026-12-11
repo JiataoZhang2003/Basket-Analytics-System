@@ -200,20 +200,23 @@ class BasketRepository:
     @staticmethod
     def selection(filters):
         terms, params = [], []
+        source = "transactions t"
         for value, clause in [(filters.member, "t.member_number = ?"),
                               (filters.start, "t.day >= ?"), (filters.end, "t.day <= ?")]:
             if value:
                 terms.append(clause)
                 params.append(value)
         if filters.item:
-            terms.append("EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id "
-                         "WHERE x.transaction_id = t.transaction_id AND i.name = ?)")
+            # The basket_items primary key guarantees one matching line per selected basket.
+            source = ("items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id "
+                      "JOIN transactions t ON t.transaction_id = matched.transaction_id")
+            terms.append("wanted.name = ?")
             params.append(filters.item)
         if filters.size is not None:
             terms.append("(SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?")
             params.append(filters.size)
         where = " WHERE " + " AND ".join(terms) if terms else ""
-        return f"WITH selected AS (SELECT t.* FROM transactions t{where})\n", params
+        return f"WITH selected AS (SELECT t.* FROM {source}{where})\n", params
 
     def query(self, conn, filters, name):
         prefix, params = self.selection(filters)

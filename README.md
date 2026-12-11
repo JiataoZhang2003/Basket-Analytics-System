@@ -28,11 +28,13 @@ The browser and command-line import expect UTF-8 CSV with Member_number, Date an
 |---|---|
 | Overview | Compare basket counts, member activity and product frequencies. The basket size pie updates with the filters. Expand **Daily basket activity** for the dates and basket counts in the current selection. Export counts for every matching member. |
 | Baskets | Page through saved baskets. Create, edit or delete a basket. Each item row includes its record-row count. |
-| Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. Inspect support, confidence and lift separately. |
+| Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. The network shows up to six ranked direct neighbours and uses thicker edges for more shared baskets. Inspect support, confidence and lift separately. |
 | SQL reports | Run reports for the current selection. Example SQL and bound values are in evidence/sql_examples.txt. The member purchase-days report previews up to 25 matches and exports all matching members. |
 | Dataset & activity | Upload or restore a dataset, inspect the import audit, and review recorded import and CRUD activity. |
 
 Filters combine with AND. The product filter selects entire baskets containing the specified product. Use the calendar button next to a date field or enter a date as YYYY-MM-DD. From and Through include their dates. Distinct items matches the number of different products per basket. To inspect a member's basket count, apply the member filter and view the Overview or Monthly Activity report. Export saves all matching basket-product lines, including the other products in a basket selected by product.
+
+The product filter joins the unique product name to the item-to-basket index and then retrieves matching baskets. Reports and exports subsequently join all the lines of those baskets.
 
 The basket CSV includes a business key in the form MEMBER:YYYY-MM-DD. This key survives a rebuild from the same CSV, while the numeric transaction ID serves as the database's internal key. The member CSV has one row per selected member, with purchase days and source record rows reported separately.
 
@@ -101,6 +103,12 @@ The evidence builder expects the bundled database at its original import revisio
 | evidence/reflection-evidence.json | SQL and graph counterexamples plus results from the two-cutoff threshold sensitivity check |
 | evidence/algorithm-checks.json | Graph edges compared with SQL, heap Top-K compared with full sorting and date ranges compared with SQL |
 | evidence/08-daily-date-range.png | Browser evidence of the daily search under the 46-basket filter |
+| evidence/09-co-occurrence-network.png | Browser evidence of the whole-milk network and ranked neighbours |
+| evidence/product-filter-comparison.json | Query plans, matching basket and line counts, and local benchmark timings for the previous and indexed queries |
+
+To compare the product queries on the supplied database, including the exact basket IDs for all products:
+
+    python check_product_filter_evidence.py
 
 To rerun the three algorithm comparisons on a temporary copy of the supplied database:
 

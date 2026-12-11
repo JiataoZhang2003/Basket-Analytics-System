@@ -1,3 +1,4 @@
+test_actual_combined_filter_retains_full_basket_details (test_system.ActualDataTests.test_actual_combined_filter_retains_full_basket_details) ... ok
 test_actual_data_and_graph_against_independent_sql (test_system.ActualDataTests.test_actual_data_and_graph_against_independent_sql) ... ok
 test_audit_reconciles_duplicates_and_normalisation (test_system.CleaningTests.test_audit_reconciles_duplicates_and_normalisation) ... ok
 test_date_filter_order (test_system.CleaningTests.test_date_filter_order) ... ok
@@ -28,6 +29,6 @@ test_scores_ties_and_rank_validation (test_system.GraphTests.test_scores_ties_an
 test_weight_invariants_and_disconnected_vertices (test_system.GraphTests.test_weight_invariants_and_disconnected_vertices) ... ok
 
 ----------------------------------------------------------------------
-Ran 28 tests in 2.011s
+Ran 29 tests in 2.471s
 
 OK

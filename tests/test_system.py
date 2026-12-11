@@ -264,6 +264,27 @@ class DatabaseTests(unittest.TestCase):
 
 
 class ActualDataTests(unittest.TestCase):
+    def test_actual_combined_filter_retains_full_basket_details(self):
+        with tempfile.TemporaryDirectory() as directory:
+            batch = CsvLoader().read((ROOT / "data/Supermarket_dataset_PAI.csv").read_bytes())
+            repo = BasketRepository(Path(directory) / "test.sqlite3")
+            repo.load(batch, "course data")
+            app = Dashboard(repo, None, 15, 8000000)
+            filters = {"item": "whole milk", "start": "2015-12-01", "end": "2015-12-30", "size": "2"}
+            query = app.read("/api/sql", filters)
+            self.assertEqual((query["rows"][0]["baskets"], query["rows"][0]["basket_lines"]), (46, 92))
+            expected = {
+                (member, day, item): count
+                for (member, day), items in batch.baskets.items()
+                if "2015-12-01" <= day <= "2015-12-30" and "whole milk" in items and len(items) == 2
+                for item, count in items.items()
+            }
+            exported = app.read("/api/export", filters).decode("utf-8-sig")
+            rows = list(csv.DictReader(io.StringIO(exported)))
+            actual = {(r["member_number"], r["date"], r["item"]): int(r["record_rows"]) for r in rows}
+            self.assertEqual(len(rows), 92)
+            self.assertEqual(actual, expected)
+
     def test_actual_data_and_graph_against_independent_sql(self):
         with tempfile.TemporaryDirectory() as directory:
             batch = CsvLoader().read((ROOT / "data/Supermarket_dataset_PAI.csv").read_bytes())

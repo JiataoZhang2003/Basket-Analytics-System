@@ -19921,7 +19921,7 @@
       ]
     },
     "milk_october": {
-      "sql": "WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))\nSELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id\nJOIN items i ON i.item_id = bi.item_id\nGROUP BY i.item_id ORDER BY baskets DESC, i.name LIMIT 10",
+      "sql": "WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE t.day >= ? AND t.day <= ? AND wanted.name = ?)\nSELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id\nJOIN items i ON i.item_id = bi.item_id\nGROUP BY i.item_id ORDER BY baskets DESC, i.name LIMIT 10",
       "parameters": [
         "2015-10-01",
         "2015-10-31",
@@ -19981,7 +19981,7 @@
       ]
     },
     "milk_december_size_two": {
-      "sql": "WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?) AND (SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?)\nSELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,\n       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,\n       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,\n       MIN(s.day) AS first_date, MAX(s.day) AS last_date\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id",
+      "sql": "WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE t.day >= ? AND t.day <= ? AND wanted.name = ? AND (SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?)\nSELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,\n       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,\n       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,\n       MIN(s.day) AS first_date, MAX(s.day) AS last_date\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id",
       "parameters": [
         "2015-12-01",
         "2015-12-30",
@@ -20091,7 +20091,7 @@
       ]
     },
     "product": {
-      "sql": "WITH selected AS (SELECT t.* FROM transactions t WHERE EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))\nSELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,\n       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,\n       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,\n       MIN(s.day) AS first_date, MAX(s.day) AS last_date\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id",
+      "sql": "WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE wanted.name = ?)\nSELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,\n       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,\n       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,\n       MIN(s.day) AS first_date, MAX(s.day) AS last_date\nFROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id",
       "parameters": [
         "whole milk"
       ],
@@ -20099,11 +20099,10 @@
         "USE TEMP B-TREE FOR count(DISTINCT)",
         "USE TEMP B-TREE FOR count(DISTINCT)",
         "USE TEMP B-TREE FOR count(DISTINCT)",
-        "SCAN bi",
+        "SEARCH wanted USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+        "SEARCH matched USING COVERING INDEX basket_items_item (item_id=?)",
         "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
-        "CORRELATED SCALAR SUBQUERY 1",
-        "SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
-        "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)"
+        "SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)"
       ]
     }
   },
@@ -20723,8 +20722,8 @@
         2
       ]
     ],
-    "build_graph_median_ms": 27.272,
-    "pair_sql_median_ms": 44.084,
+    "build_graph_median_ms": 30.83,
+    "pair_sql_median_ms": 46.022,
     "benchmark": "Nine repeats after warm-up. Graph timing excludes reading and sorting. SQL timing includes fetch and result ordering."
   },
   "recommendation_evaluation": {

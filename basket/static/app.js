@@ -15,6 +15,7 @@ let currentPage = 1;
 let basketPage;
 let editing;
 let drawList = [];
+let networkData;
 let viewVersion = 0;
 
 function element(tag, value, className) {
@@ -364,6 +365,88 @@ async function baskets(version) {
     $("next").disabled = data.page >= pages;
 }
 
+function drawNetwork() {
+    const canvas = $("network-canvas");
+    const width = canvas.clientWidth;
+    if (!width || !networkData?.neighbours.length) return;
+    const height = canvas.clientHeight;
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext("2d");
+    const theme = getComputedStyle(canvas);
+    const color = name => theme.getPropertyValue(name).trim();
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const boxWidth = Math.min(224, width * 0.29);
+    const boxHeight = 58;
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const maximum = Math.max(...networkData.neighbours.map(row => row.count));
+
+    const nodes = networkData.neighbours.map((row, index) => {
+        const side = index % 2;
+        const columnRows = Math.ceil((networkData.neighbours.length - side) / 2);
+        const inset = boxWidth / 2 + 3;
+        return {
+            x: side ? width - inset : inset,
+            y: height * (Math.floor(index / 2) + 1) / (columnRows + 1),
+            side, name: row.item, rank: index + 1, count: row.count,
+        };
+    });
+
+    ctx.strokeStyle = color("--chart-bar");
+    for (const node of nodes) {
+        const direction = node.side ? 1 : -1;
+        ctx.lineWidth = 1 + 5 * node.count / maximum;
+        ctx.beginPath();
+        ctx.moveTo(centerX + direction * boxWidth / 2, centerY);
+        ctx.lineTo(node.x - direction * boxWidth / 2, node.y);
+        ctx.stroke();
+    }
+
+    function card(x, y, title, detail, isAnchor = false) {
+        ctx.lineWidth = 1;
+        ctx.fillStyle = color(isAnchor ? "--gold" : "--surface-raised");
+        ctx.strokeStyle = color(isAnchor ? "--gold" : "--control-line");
+        ctx.beginPath();
+        ctx.roundRect(x - boxWidth / 2, y - boxHeight / 2, boxWidth, boxHeight, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color(isAnchor ? "--gold-ink" : "--ink");
+        ctx.font = "600 15px Segoe UI, sans-serif";
+        ctx.fillText(title, x, y - 8, boxWidth - 12);
+        ctx.fillStyle = color(isAnchor ? "--gold-ink" : "--muted");
+        ctx.font = "13px Segoe UI, sans-serif";
+        ctx.fillText(detail, x, y + 12, boxWidth - 12);
+    }
+
+    card(centerX, centerY, networkData.anchor, "Starting product", true);
+    for (const node of nodes) {
+        card(node.x, node.y, "#" + node.rank + " " + node.name, format(node.count) + " shared");
+    }
+}
+
+function updateNetwork(anchor, recommendations) {
+    const canvas = $("network-canvas");
+    const neighbours = recommendations.slice(0, 6);
+    networkData = {anchor, neighbours};
+    canvas.hidden = !neighbours.length;
+    $("network-note").textContent = neighbours.length
+        ? "Top " + neighbours.length + " direct neighbours. Thicker lines indicate more shared baskets."
+        : anchor ? "No direct neighbours meet the current filters and threshold."
+                 : "Choose a starting product to see its direct neighbours.";
+    if (!neighbours.length) {
+        canvas.removeAttribute("aria-label");
+        return;
+    }
+    canvas.setAttribute("aria-label", "Co-occurrence network for " + anchor + ". " +
+        neighbours.map((row, index) => (index + 1) + ". " + row.item + ", " +
+            format(row.count) + " shared baskets").join("; "));
+    drawNetwork();
+}
+
 async function graph(version) {
     const data = await request(url("/api/graph", Object.fromEntries(new FormData($("graph-form")))));
     if (version !== viewVersion) return;
@@ -380,6 +463,7 @@ async function graph(version) {
         data.recommendations.map(r => [r.item, format(r.count), (100 * r.support).toFixed(2) + "%",
             (100 * r.confidence).toFixed(2) + "%", r.lift.toFixed(3)]),
         "No related products meet this selection and threshold.");
+    updateNetwork(data.anchor, data.recommendations);
     const levels = new Map();
     data.walk.forEach(([name, depth]) => {
         if (!levels.has(depth)) levels.set(depth, []);
@@ -588,6 +672,7 @@ $("restore").onclick = async () => {
 };
 window.addEventListener("resize", () => {
     if (panel === "overview") drawList.forEach(args => draw(...args));
+    if (panel === "relationships") drawNetwork();
 });
 setupCalendar();
 loadState().then(refreshView).catch(error => notice(error.message, true));

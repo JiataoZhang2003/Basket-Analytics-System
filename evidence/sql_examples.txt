@@ -435,7 +435,7 @@ Bindings: []
 
 MILK_OCTOBER
 
-WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))
+WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE t.day >= ? AND t.day <= ? AND wanted.name = ?)
 SELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows
 FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
 JOIN items i ON i.item_id = bi.item_id
@@ -498,7 +498,7 @@ Bindings: ['2015-10-01', '2015-10-31', 'whole milk']
 
 MILK_DECEMBER_SIZE_TWO
 
-WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?) AND (SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?)
+WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE t.day >= ? AND t.day <= ? AND wanted.name = ? AND (SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?)
 SELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,
        COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,
        COALESCE(SUM(bi.source_row_count), 0) AS record_rows,
@@ -571,7 +571,7 @@ USE TEMP B-TREE FOR ORDER BY
 
 PRODUCT FILTER PLAN
 
-EXPLAIN QUERY PLAN WITH selected AS (SELECT t.* FROM transactions t WHERE EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))
+EXPLAIN QUERY PLAN WITH selected AS (SELECT t.* FROM items wanted JOIN basket_items matched ON matched.item_id = wanted.item_id JOIN transactions t ON t.transaction_id = matched.transaction_id WHERE wanted.name = ?)
 SELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,
        COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,
        COALESCE(SUM(bi.source_row_count), 0) AS record_rows,
@@ -581,11 +581,10 @@ Bindings: ['whole milk']
 USE TEMP B-TREE FOR count(DISTINCT)
 USE TEMP B-TREE FOR count(DISTINCT)
 USE TEMP B-TREE FOR count(DISTINCT)
-SCAN bi
+SEARCH wanted USING COVERING INDEX sqlite_autoindex_items_1 (name=?)
+SEARCH matched USING COVERING INDEX basket_items_item (item_id=?)
 SEARCH t USING INTEGER PRIMARY KEY (rowid=?)
-CORRELATED SCALAR SUBQUERY 1
-SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)
-SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)
+SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)
 
 CRUD TRACE ON A TEMPORARY DATABASE
 

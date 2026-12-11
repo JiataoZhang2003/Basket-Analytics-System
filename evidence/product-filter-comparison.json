@@ -1,0 +1,120 @@
+{
+  "environment": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "method": "One local connection, both statements warmed, nine alternating batches of ten executions with results fetched. Median time per execution in milliseconds.",
+  "products_with_matching_basket_ids": 167,
+  "summaries_and_full_detail_match": true,
+  "cases": {
+    "common_product": {
+      "filters": {
+        "item": "whole milk"
+      },
+      "matching_output": {
+        "baskets": 2363,
+        "basket_lines": 6896
+      },
+      "query_plan": {
+        "previous": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SCAN bi",
+          "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)"
+        ],
+        "indexed": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SEARCH wanted USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH matched USING COVERING INDEX basket_items_item (item_id=?)",
+          "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)"
+        ]
+      },
+      "median_ms": {
+        "previous": 21.7171,
+        "indexed": 3.7664
+      }
+    },
+    "rare_product": {
+      "filters": {
+        "item": "preservation products"
+      },
+      "matching_output": {
+        "baskets": 1,
+        "basket_lines": 2
+      },
+      "query_plan": {
+        "previous": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SCAN bi",
+          "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)"
+        ],
+        "indexed": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SEARCH wanted USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH matched USING COVERING INDEX basket_items_item (item_id=?)",
+          "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+          "SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)"
+        ]
+      },
+      "median_ms": {
+        "previous": 17.4358,
+        "indexed": 0.0119
+      }
+    },
+    "combined_filter": {
+      "filters": {
+        "item": "whole milk",
+        "start": "2015-12-01",
+        "end": "2015-12-30",
+        "size": 2
+      },
+      "matching_output": {
+        "baskets": 46,
+        "basket_lines": 92
+      },
+      "query_plan": {
+        "previous": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SEARCH t USING INDEX transactions_day (day>? AND day<?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)",
+          "CORRELATED SCALAR SUBQUERY 2",
+          "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)",
+          "SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)"
+        ],
+        "indexed": [
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "USE TEMP B-TREE FOR count(DISTINCT)",
+          "SEARCH wanted USING COVERING INDEX sqlite_autoindex_items_1 (name=?)",
+          "SEARCH matched USING COVERING INDEX basket_items_item (item_id=?)",
+          "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)",
+          "SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)"
+        ]
+      },
+      "median_ms": {
+        "previous": 0.3749,
+        "indexed": 0.4408
+      }
+    }
+  }
+}
