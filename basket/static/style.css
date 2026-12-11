@@ -207,6 +207,8 @@ h2 { margin-bottom: 7px; font-size: 19px; line-height: 1.22; letter-spacing: -.0
 .size-share-value { grid-column: 2; color: var(--muted); font-variant-numeric: tabular-nums; }
 .table-wrap { overflow: auto; }
 .table-wrap p { margin: 8px 0; }
+.daily-activity summary { cursor: pointer; font-weight: 700; }
+.daily-activity .table-wrap { max-height: 20rem; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { background: var(--surface-raised); color: var(--gold-light); white-space: nowrap; }

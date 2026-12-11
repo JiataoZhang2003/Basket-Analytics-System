@@ -2,6 +2,7 @@ PASS Launch empty database and import the bundled real CSV
 PASS Render five overview charts and update basket size shares with filters
 PASS Preview member purchase days and record rows in SQL and export all matching members
 PASS Combined filters agree across the basket list, SQL and the 92-line CSV
+PASS Daily activity tree applies inclusive ranges and agrees with the basket total
 PASS Graph pair counts, ranked recommendation and BFS
 PASS Create, update, filter and delete a basket through the UI
 PASS Reject invalid replacement, keep database, restore and inspect activity

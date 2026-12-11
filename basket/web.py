@@ -68,6 +68,7 @@ class Dashboard:
             if path == "/api/analytics":
                 result = {key: repo.query(conn, filters, key)["rows"] for key in QUERIES if key != "member_activity"}
                 result["overview"] = result["overview"][0]
+                result["daily"] = repo.daily_activity(conn, filters, state["revision"])
                 return result
             if path == "/api/sql":
                 query = values.get("query", "overview")

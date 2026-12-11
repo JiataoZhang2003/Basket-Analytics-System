@@ -163,6 +163,29 @@ async function main() {
             await sqlRow(["0", "0", "0", "0", "0", "—", "—"]);
             await page.getByRole("button", {name: "Reset", exact: true}).click();
         });
+        await check("Daily activity tree applies inclusive ranges and agrees with the basket total", async () => {
+            await nav("Overview");
+            await page.locator("#filters [name=item]").fill("whole milk");
+            await page.locator("#filters [name=size]").fill("2");
+            await page.locator("#filter-start").fill("2015-12-01");
+            await page.locator("#filter-end").fill("2015-12-30");
+            await page.getByRole("button", {name: "Apply", exact: true}).click();
+            const panel = page.locator("#daily-activity");
+            await panel.locator("summary").click();
+            await page.getByText(/Active dates \d+ · Baskets 46/).waitFor();
+            const rows = await panel.locator("tbody tr").evaluateAll(trs =>
+                trs.map(tr => [tr.cells[0].textContent, Number(tr.cells[1].textContent)]));
+            assert.equal(rows[0][0], "2015-12-01");
+            assert.equal(rows.at(-1)[0], "2015-12-29");
+            assert.equal(rows.reduce((sum, row) => sum + row[1], 0), 46);
+            await panel.screenshot({path: path.join(evidence, "08-daily-date-range.png")});
+            await page.locator("#filter-end").fill("2015-12-01");
+            await page.getByRole("button", {name: "Apply", exact: true}).click();
+            await shown("Active dates 1 · Baskets " + rows[0][1]);
+            assert.equal(await panel.locator("tbody tr").count(), 1);
+            await panel.locator("summary").click();
+            await page.getByRole("button", {name: "Reset", exact: true}).click();
+        });
         await check("Graph pair counts, ranked recommendation and BFS", async () => {
             await nav("Item relationships");
             await page.getByLabel("Starting product").fill("whole milk");
@@ -191,7 +214,7 @@ async function main() {
             await page.getByText(/Page 2 of/).waitFor();
             await page.locator("#filters [name=member]").fill("99999");
             await page.getByRole("button", {name: "Apply", exact: true}).click();
-            await shown("No records match this selection.");
+            await page.locator("#basket-table").getByText("No records match this selection.", {exact: true}).waitFor();
             await page.getByRole("button", {name: "New basket", exact: true}).click();
             const editor = page.locator("#editor-form");
             await editor.locator("[name=member]").fill("99999");
@@ -232,7 +255,7 @@ async function main() {
             await screenshot("05-basket-crud");
             await page.getByRole("button", {name: "Delete", exact: true}).click();
             await shown("Basket deleted.");
-            await shown("No records match this selection.");
+            await page.locator("#basket-table").getByText("No records match this selection.", {exact: true}).waitFor();
             await page.getByRole("button", {name: "Reset", exact: true}).click();
         });
         await check("Reject invalid replacement, keep database, restore and inspect activity", async () => {

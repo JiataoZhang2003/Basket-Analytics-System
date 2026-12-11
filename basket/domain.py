@@ -7,6 +7,7 @@ import re
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from datetime import date, datetime
+from heapq import nsmallest
 from itertools import combinations
 
 
@@ -169,28 +170,30 @@ class ItemGraph:
                 self.neighbors[b][a] += 1
 
     def pairs(self, limit):
-        edges = [
+        edges = (
             (a, b, count)
             for a, neighbors in self.neighbors.items()
             for b, count in neighbors.items()
             if a < b
-        ]
-        return sorted(edges, key=lambda row: (-row[2], row[0], row[1]))[:limit]
+        )
+        return nsmallest(limit, edges, key=lambda row: (-row[2], row[0], row[1]))
 
     def recommend(self, item, minimum, limit, rank):
         if rank not in {"count", "confidence", "lift"}:
             raise ValidationError("Choose count, confidence or lift.")
-        results = []
+        return nsmallest(limit, self._scores(item, minimum),
+                         key=lambda row: (-row[rank], -row["count"], row["item"]))
+
+    def _scores(self, item, minimum):
         for other, count in self.neighbors.get(item, {}).items():
             if count < minimum:
                 continue
             confidence = count / self.frequency[item]
-            results.append({
+            yield {
                 "item": other, "count": count, "support": count / self.basket_count,
                 "confidence": confidence,
                 "lift": confidence * self.basket_count / self.frequency[other],
-            })
-        return sorted(results, key=lambda row: (-row[rank], -row["count"], row["item"]))[:limit]
+            }
 
     def bfs(self, item, max_depth, minimum=1):
         if item not in self.neighbors:

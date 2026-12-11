@@ -335,6 +335,9 @@ async function overview(version) {
         data.least.map(r => [r.item, format(r.baskets), format(r.record_rows)]));
     table("repeat-table", ["Member", "Product", "Purchase days"],
         data.repeat.map(r => [r.member, r.item, format(r.purchase_days)]));
+    $("daily-summary").textContent = "Active dates " + format(data.daily.length)
+        + " · Baskets " + format(summary.baskets);
+    table("daily-table", ["Date", "Baskets"], data.daily.map(row => [row.date, format(row.baskets)]));
 }
 
 async function baskets(version) {

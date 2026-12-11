@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from basket.date_index import BasketDateIndex
 from basket.domain import BasketFilter, ConflictError, CsvLoader, ItemGraph, ValidationError
 from basket.repository import BasketRepository
 from basket.web import Dashboard
@@ -82,6 +83,27 @@ class GraphTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             graph.recommend("a", 1, 10, "unknown")
 
+    def test_heap_truncation_preserves_ties_and_pair_order(self):
+        graph = ItemGraph([["a", "d"], ["a", "c"], ["a", "b"], ["a", "e"], ["a", "e"]])
+        for rank in ("count", "confidence", "lift"):
+            with self.subTest(rank=rank):
+                self.assertEqual([row["item"] for row in graph.recommend("a", 1, 2, rank)], ["e", "b"])
+        self.assertEqual(graph.pairs(2), [("a", "e", 2), ("a", "b", 1)])
+        self.assertEqual(graph.recommend("unknown", 1, 2, "count"), [])
+
+
+class DateIndexTests(unittest.TestCase):
+    def test_range_boundaries_order_and_empty_tree(self):
+        rows = [("2015-01-01", 2), ("2015-01-03", 1), ("2015-01-06", 3)]
+        tree = BasketDateIndex(rows)
+        self.assertEqual(tree.between(), rows)
+        self.assertEqual(tree.between("2015-01-01", "2015-01-03"), rows[:2])
+        self.assertEqual(tree.between(end="2015-01-01"), rows[:1])
+        self.assertEqual(tree.between(start="2015-01-06"), rows[-1:])
+        self.assertEqual(tree.between("2015-01-06", "2015-01-06"), rows[-1:])
+        self.assertEqual(tree.between("2015-01-04", "2015-01-05"), [])
+        self.assertEqual(BasketDateIndex([]).between(), [])
+
 
 class DatabaseTests(unittest.TestCase):
     def setUp(self):
@@ -112,6 +134,35 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual([r["item"] for r in report["rows"]], ["a", "b"])
         self.assertEqual(report["parameters"], ["1", "2015-01-01", "2015-01-01", "a", 2])
         self.assertEqual(self.app.read("/api/graph", {**values, "anchor": "a"})["pairs"], [("a", "b", 1)])
+
+    def test_daily_activity_honours_all_filters_and_reuses_date_index(self):
+        scope = {"member": "1", "item": "b", "size": "2"}
+        analytics = self.app.read("/api/analytics", scope)
+        self.assertEqual(analytics["daily"], [{"date": "2015-01-01", "baskets": 1},
+                                             {"date": "2015-01-02", "baskets": 1}])
+        index = self.repo._daily_snapshot[1]
+        narrowed = self.app.read("/api/analytics", {**scope, "start": "2015-01-02"})
+        self.assertEqual(narrowed["daily"], analytics["daily"][1:])
+        self.assertEqual(narrowed["overview"]["baskets"], 1)
+        self.assertIs(self.repo._daily_snapshot[1], index)
+        self.assertEqual(self.app.read("/api/analytics", {"member": "99"})["daily"], [])
+
+    def test_daily_index_refreshes_after_create_update_delete_and_restore(self):
+        def dates():
+            return self.app.read("/api/analytics", {"member": "8"})["daily"]
+
+        self.assertEqual(dates(), [])
+        payload = {"member": "8", "date": "2015-02-01", "items": [["a", 1]], "revision": 1}
+        basket_id = self.repo.save_basket(payload)
+        self.assertEqual(dates(), [{"date": "2015-02-01", "baskets": 1}])
+        self.repo.save_basket({**payload, "date": "2015-02-02", "revision": 2}, basket_id)
+        self.assertEqual(dates(), [{"date": "2015-02-02", "baskets": 1}])
+        self.repo.delete_basket(basket_id, 3)
+        self.assertEqual(dates(), [])
+        self.repo.save_basket({**payload, "revision": 4})
+        self.assertEqual(dates(), [{"date": "2015-02-01", "baskets": 1}])
+        self.repo.load(self.batch, "restored.csv", replace=True, revision=5)
+        self.assertEqual(dates(), [])
 
     def test_empty_scope_and_invalid_report(self):
         empty = self.app.read("/api/analytics", {"member": "99"})

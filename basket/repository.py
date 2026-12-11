@@ -4,8 +4,10 @@ import json
 import sqlite3
 from collections import defaultdict
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
+from .date_index import BasketDateIndex
 from .domain import ConflictError, ValidationError, integer, iso_date, item_key, member_key
 
 
@@ -70,6 +72,7 @@ class BasketRepository:
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._daily_snapshot = None
         with self.connect() as conn:
             conn.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
 
@@ -221,6 +224,20 @@ class BasketRepository:
     def rows(self, conn, filters):
         prefix, params = self.selection(filters)
         return conn.execute(prefix + ROWS, params)
+
+    def daily_activity(self, conn, filters, revision):
+        scope = replace(filters, start="", end="")
+        key = revision, scope
+        snapshot = self._daily_snapshot
+        if snapshot is None or snapshot[0] != key:
+            prefix, params = self.selection(scope)
+            rows = conn.execute(prefix + "SELECT day, COUNT(*) FROM selected GROUP BY day ORDER BY day", params)
+            index = BasketDateIndex(rows)
+            # Publish the revision and complete index together. Readers keep their own snapshot.
+            self._daily_snapshot = key, index
+        else:
+            index = snapshot[1]
+        return [{"date": day, "baskets": count} for day, count in index.between(filters.start, filters.end)]
 
     def grouped_items(self, conn, filters):
         prefix, params = self.selection(filters)

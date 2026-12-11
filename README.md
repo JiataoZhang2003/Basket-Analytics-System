@@ -26,7 +26,7 @@ The browser and command-line import expect UTF-8 CSV with Member_number, Date an
 
 | View | Operations |
 |---|---|
-| Overview | Compare baskets, members, products, record rows and basket-product lines. The basket size pie shows the shares of baskets with 1, 2, 3 and 4+ distinct products under the current filters. Export counts for every matching member. |
+| Overview | Compare basket counts, member activity and product frequencies. The basket size pie updates with the filters. Expand **Daily basket activity** for the dates and basket counts in the current selection. Export counts for every matching member. |
 | Baskets | Page through saved baskets. Create, edit or delete a basket. Each item row includes its record-row count. |
 | Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. Inspect support, confidence and lift separately. |
 | SQL reports | Run reports for the current selection. Example SQL and bound values are in evidence/sql_examples.txt. The member purchase-days report previews up to 25 matches and exports all matching members. |
@@ -51,12 +51,19 @@ The browser calls the Python Dashboard, which composes a CsvLoader, BasketReposi
 
 If an active filter makes the anchor appear in every selected basket, lift is 1 for every observed neighbour. Widen the filters for a broader comparison.
 
+| Data structure | Application | Cost and trade-off |
+|---|---|---|
+| Weighted co-occurrence graph | Store shared-basket counts as edge weights and use BFS to explore qualifying links. | The graph uses O(V + E) storage for V vertices and E edges. BFS examines reachable vertices and edges, with extra sorting for stable display. |
+| Bounded heap | Select the top k pairs and related products, preserving tie rules. | For m qualifying candidates and k at least 2, selection uses O(m log k) time and O(k) extra space. When k covers the candidates the entire result still needs ordering. |
+| Balanced binary search tree | Each node holds one date and its basket count. The Overview range query includes both bounds and prunes out-of-range subtrees. | A snapshot for D dates takes O(D) time and space to build from grouped, sorted SQL rows. A lookup returning r dates costs O(log D + r). Changing just the date bounds can reuse the tree. A new data revision or member, product or size selection rebuilds the snapshot. |
+
 ## Project structure
 
 | Path | Role |
 |---|---|
 | `run.py`, `config.json` | Application entry point and runtime defaults |
 | `basket/domain.py` | CSV validation, filter parsing and the item co-occurrence graph |
+| `basket/date_index.py` | Balanced binary search tree for the daily activity range |
 | `basket/repository.py`, `basket/schema.sql` | SQLite storage, constraints, transactions and SQL reports |
 | `basket/web.py`, `basket/static/` | HTTP routes, CSV downloads and browser user interface |
 | `data/`, `tests/`, `evidence/` | Source CSV, ready-to-run SQLite database, tests and verification outputs |
@@ -65,7 +72,7 @@ If an active filter makes the anchor appear in every selected basket, lift is 1 
 
     python -m unittest discover -s tests -v
 
-The suite checks CSV validation, exact counts, combined filters, pagination, export, SQL binding, CRUD, foreign keys, rollback, revisions, graph traversal and scores. The shipped database is checked for integrity and the automated tests import the real data into a temporary copy.
+The suite checks CSV validation, exact counts, combined filters, pagination, export, SQL binding, CRUD, foreign keys, rollback, graph traversal, heap ties and date index boundaries and refreshes. The shipped database is checked for integrity and the automated tests import the real data into a temporary copy.
 
 The optional browser test uses Node.js, Playwright and Microsoft Edge. If Playwright is already on Node's module path, run the second command directly. Set `BASKET_PYTHON` to the Python executable if needed.
 
@@ -92,6 +99,12 @@ The evidence builder expects the bundled database at its original import revisio
 | evidence/chart-*.png | Five chart images |
 | evidence/unit-tests.txt and evidence/browser-tests.txt | Verification logs |
 | evidence/reflection-evidence.json | SQL and graph counterexamples plus results from the two-cutoff threshold sensitivity check |
+| evidence/algorithm-checks.json | Graph edges compared with SQL, heap Top-K compared with full sorting and date ranges compared with SQL |
+| evidence/08-daily-date-range.png | Browser evidence of the daily search under the 46-basket filter |
+
+To rerun the three algorithm comparisons on a temporary copy of the supplied database:
+
+    python check_algorithm_evidence.py
 
 To repeat the SQL counterexamples and the threshold sensitivity check, run:
 
