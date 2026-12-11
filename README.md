@@ -29,7 +29,7 @@ The browser and command-line import expect UTF-8 CSV with Member_number, Date an
 | Overview | Compare baskets, members, products, record rows and basket-product lines. View four charts and tables for least frequent products and repeat purchases. Export counts for every matching member. |
 | Baskets | Page through saved baskets. Create, edit or delete a basket. Each item row includes its record-row count. |
 | Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. Inspect support, confidence and lift separately. |
-| SQL reports | Run predefined parameterised queries and inspect their SQL and bound values. The member purchase-days report previews up to 25 matches and exports all matching members. |
+| SQL reports | Run reports for the current selection. Example SQL and bound values are in evidence/sql_examples.txt. The member purchase-days report previews up to 25 matches and exports all matching members. |
 | Dataset & activity | Upload or restore a dataset, inspect the import audit, and review recorded import and CRUD activity. |
 
 Filters combine with AND. The product filter selects entire baskets containing the specified product. Use the calendar button next to a date field or enter a date as YYYY-MM-DD. From and Through include their dates. Distinct items matches the number of different products per basket. To inspect a member's basket count, apply the member filter and view the Overview or Monthly Activity report. Export saves all matching basket-product lines, including the other products in a basket selected by product.

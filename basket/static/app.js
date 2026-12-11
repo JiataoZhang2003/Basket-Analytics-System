@@ -363,8 +363,6 @@ async function sql(version) {
     $("sql-preview").hidden = rows.length === data.rows.length;
     $("sql-preview").textContent = `Showing ${format(rows.length)} of ${format(data.rows.length)} matching members.`;
     $("sql-member-download").hidden = !memberReport;
-    $("statement").textContent = data.sql;
-    $("parameters").textContent = "Bound values: " + JSON.stringify(data.parameters);
     const columns = rows.length ? Object.keys(rows[0]) : [];
     table("sql-table", columns.map(x => x.replaceAll("_", " ")), rows.map(row => columns.map(k => row[k])));
 }

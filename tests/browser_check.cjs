@@ -44,6 +44,10 @@ async function main() {
         page.on("dialog", dialog => dialog.accept());
         const nav = name => page.getByRole("navigation").getByRole("button", {name, exact: true}).click();
         const shown = text => page.getByText(text, {exact: true}).first().waitFor({state: "visible"});
+        const sqlRow = values => page.waitForFunction(expected => {
+            const cells = [...document.querySelectorAll("#sql-table tbody td")];
+            return cells.length === expected.length && cells.every((cell, i) => cell.textContent === expected[i]);
+        }, values);
         const screenshot = name => page.screenshot({path: path.join(evidence, name + ".png"), fullPage: true});
         await fs.mkdir(evidence, {recursive: true});
 
@@ -106,12 +110,11 @@ async function main() {
             assert.deepEqual(totals, [14963, 38765]);
             await page.locator("#filters [name=member]").fill("1000");
             await page.getByRole("button", {name: "Apply", exact: true}).click();
-            await shown('Bound values: ["1000"]');
-            assert.deepEqual(await page.locator("#sql-table tbody td").allTextContents(), ["1000", "5", "13"]);
+            await sqlRow(["1000", "5", "13"]);
             assert.equal(await page.locator("#sql-preview").isVisible(), false);
             await page.locator("#sql-form select").selectOption("overview");
             await page.getByRole("button", {name: "Reset", exact: true}).click();
-            await shown('Bound values: []');
+            await sqlRow(["14963", "3898", "167", "38006", "38765", "2014-01-01", "2015-12-30"]);
         });
         await check("Combined filters agree across the basket list, SQL and the 92-line CSV", async () => {
             await nav("Baskets");
@@ -138,17 +141,13 @@ async function main() {
             assert.ok([...linesByBasket.values()].every(count => count === 2));
 
             await nav("SQL reports");
-            await shown('Bound values: ["2015-12-01","2015-12-30","whole milk",2]');
-            assert.ok((await page.locator("#statement").textContent()).includes("i.name = ?"));
-            assert.deepEqual(await page.locator("#sql-table tbody td").allTextContents(),
-                ["46", "46", "32", "92", "92", "2015-12-01", "2015-12-29"]);
+            await sqlRow(["46", "46", "32", "92", "92", "2015-12-01", "2015-12-29"]);
+            assert.equal(await page.locator("#sql pre, #sql #parameters").count(), 0);
             await screenshot("03-sql-report");
             await page.getByRole("button", {name: "Reset", exact: true}).click();
             await page.locator("#filters [name=member]").fill("99999");
             await page.getByRole("button", {name: "Apply", exact: true}).click();
-            await shown('Bound values: ["99999"]');
-            assert.deepEqual(await page.locator("#sql-table tbody td").allTextContents(),
-                ["0", "0", "0", "0", "0", "—", "—"]);
+            await sqlRow(["0", "0", "0", "0", "0", "—", "—"]);
             await page.getByRole("button", {name: "Reset", exact: true}).click();
         });
         await check("Graph pair counts, ranked recommendation and BFS", async () => {

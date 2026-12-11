@@ -82,7 +82,7 @@
     <article class="card"><h2>Breadth-first traversal</h2><p>Products grouped by shortest number of links from the starting product, using edges that meet the minimum shared-basket count.</p><div id="walk"></div></article>
   </section>
   <section id="sql" hidden>
-    <div class="heading"><div><h1>SQL reports</h1><p>Run a report, inspect its SQL and see the values used for the active filters.</p></div></div>
+    <div class="heading"><div><h1>SQL reports</h1><p>Run a report for the current selection.</p></div></div>
     <form id="sql-form" class="filters"><label>Report<select name="query">
       <option value="overview">Basket summary</option><option value="featured">Most frequent products</option>
       <option value="least">Least frequent products</option><option value="members">Active members</option>
@@ -90,8 +90,7 @@
       <option value="monthly">Monthly activity</option><option value="sizes">Basket size</option>
       <option value="repeat">Repeat purchases</option>
     </select></label><button class="primary">Run report</button></form>
-    <article class="card"><h2>Query and parameters</h2><pre id="statement"></pre><p id="parameters"></p>
-      <h2>Results</h2><p id="sql-preview" hidden></p>
+    <article class="card"><h2>Results</h2><p id="sql-preview" hidden></p>
       <p id="sql-member-download" hidden><a class="button member-export">Export all matching members</a></p>
       <div id="sql-table" class="table-wrap"></div></article>
   </section>

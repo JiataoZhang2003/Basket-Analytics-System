@@ -204,17 +204,6 @@ tbody tr:last-child td { border-bottom: 0; }
 td button { min-height: 32px; padding: 4px 8px; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 15px; color: var(--muted); font-size: 13px; }
 
-pre {
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: #151211;
-    color: var(--gold-light);
-    font-size: 13px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
 dialog {
     width: min(550px,calc(100% - 24px));
     padding: 22px;
