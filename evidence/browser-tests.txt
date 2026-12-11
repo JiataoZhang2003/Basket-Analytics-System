@@ -7,4 +7,5 @@ PASS Graph pair counts, ranked recommendation and BFS
 PASS Co-occurrence network renders ranked edges and handles an empty threshold
 PASS Create, update, filter and delete a basket through the UI
 PASS Reject invalid replacement, keep database, restore and inspect activity
+PASS Download all eight SQL reports under the same combined filters
 PASS Narrow viewport can display the overview and no script errors occurred

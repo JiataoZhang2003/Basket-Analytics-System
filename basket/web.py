@@ -70,20 +70,21 @@ class Dashboard:
                 result["overview"] = result["overview"][0]
                 result["daily"] = repo.daily_activity(conn, filters, state["revision"])
                 return result
-            if path == "/api/sql":
-                query = values.get("query", "overview")
+            if path in {"/api/sql", "/api/sql-export", "/api/member-export"}:
+                query = "member_activity" if path == "/api/member-export" else values.get("query", "overview")
                 if query not in QUERIES:
                     raise ValidationError("Choose a listed report query.")
-                return repo.query(conn, filters, query)
+                if path == "/api/sql":
+                    return repo.query(conn, filters, query)
+                _, _, rows = repo.report_cursor(conn, filters, query)
+                columns = tuple(column[0] for column in rows.description)
+                return export_rows(rows, columns, ("item",) if "item" in columns else ())
             if path == "/api/activity":
                 return [dict(row) for row in conn.execute("""
                     SELECT timestamp_utc, action, detail FROM activity ORDER BY event_id DESC LIMIT 100
                 """)]
             if path == "/api/export":
                 return export_rows(repo.rows(conn, filters))
-            if path == "/api/member-export":
-                rows = repo.query(conn, filters, "member_activity")["rows"]
-                return export_rows(rows, ("member", "purchase_days", "record_rows"), ())
             if path == "/api/graph":
                 graph = ItemGraph(repo.grouped_items(conn, filters))
                 item = item_key(values["anchor"]) if values.get("anchor") else ""
@@ -144,7 +145,12 @@ def serve(repo, default_csv, port, page_size, max_upload):
                     values = dict(parse_qsl(urlsplit(self.path).query, max_num_fields=25))
                     result = app.read(path, values)
                     if isinstance(result, bytes):
-                        filename = "member-activity.csv" if path == "/api/member-export" else "basket-records.csv"
+                        if path == "/api/sql-export":
+                            query = values.get("query", "overview")
+                            filename = ("member-activity.csv" if query == "member_activity"
+                                        else "sql-" + query.replace("_", "-") + ".csv")
+                        else:
+                            filename = "member-activity.csv" if path == "/api/member-export" else "basket-records.csv"
                         self.send_content(200, result, "text/csv; charset=utf-8", filename)
                         return
                 else:

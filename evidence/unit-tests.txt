@@ -8,6 +8,7 @@ test_invalid_encoding_and_bad_quotation (test_system.CleaningTests.test_invalid_
 test_quoted_csv_and_preserved_member_identity (test_system.CleaningTests.test_quoted_csv_and_preserved_member_identity) ... ok
 test_strict_date_padding (test_system.CleaningTests.test_strict_date_padding) ... ok
 test_all_core_sql_queries (test_system.DatabaseTests.test_all_core_sql_queries) ... ok
+test_all_sql_exports_match_the_filtered_reports (test_system.DatabaseTests.test_all_sql_exports_match_the_filtered_reports) ... ok
 test_apostrophe_is_bound_as_a_literal (test_system.DatabaseTests.test_apostrophe_is_bound_as_a_literal) ... ok
 test_atomic_rollback_and_foreign_key (test_system.DatabaseTests.test_atomic_rollback_and_foreign_key) ... ok
 test_bad_edit_preserves_state (test_system.DatabaseTests.test_bad_edit_preserves_state) ... ok
@@ -22,6 +23,7 @@ test_idempotent_load_preserves_edits_explicit_restore_replaces (test_system.Data
 test_invalid_replacement_leaves_saved_data (test_system.DatabaseTests.test_invalid_replacement_leaves_saved_data) ... ok
 test_members_report_counts_days_and_rows_at_separate_grains (test_system.DatabaseTests.test_members_report_counts_days_and_rows_at_separate_grains) ... ok
 test_pagination_and_export (test_system.DatabaseTests.test_pagination_and_export) ... ok
+test_report_csv_keeps_empty_headers_and_protects_product_text (test_system.DatabaseTests.test_report_csv_keeps_empty_headers_and_protects_product_text) ... ok
 test_range_boundaries_order_and_empty_tree (test_system.DateIndexTests.test_range_boundaries_order_and_empty_tree) ... ok
 test_bfs_depth_and_edge_threshold (test_system.GraphTests.test_bfs_depth_and_edge_threshold) ... ok
 test_heap_truncation_preserves_ties_and_pair_order (test_system.GraphTests.test_heap_truncation_preserves_ties_and_pair_order) ... ok
@@ -29,6 +31,6 @@ test_scores_ties_and_rank_validation (test_system.GraphTests.test_scores_ties_an
 test_weight_invariants_and_disconnected_vertices (test_system.GraphTests.test_weight_invariants_and_disconnected_vertices) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 2.471s
+Ran 31 tests in 2.675s
 
 OK

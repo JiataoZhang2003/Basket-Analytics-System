@@ -218,11 +218,14 @@ class BasketRepository:
         where = " WHERE " + " AND ".join(terms) if terms else ""
         return f"WITH selected AS (SELECT t.* FROM {source}{where})\n", params
 
-    def query(self, conn, filters, name):
+    def report_cursor(self, conn, filters, name):
         prefix, params = self.selection(filters)
         sql = prefix + QUERIES[name].strip()
-        return {"sql": sql, "parameters": params,
-                "rows": [dict(row) for row in conn.execute(sql, params)]}
+        return sql, params, conn.execute(sql, params)
+
+    def query(self, conn, filters, name):
+        sql, params, rows = self.report_cursor(conn, filters, name)
+        return {"sql": sql, "parameters": params, "rows": [dict(row) for row in rows]}
 
     def rows(self, conn, filters):
         prefix, params = self.selection(filters)

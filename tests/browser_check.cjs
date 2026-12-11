@@ -303,6 +303,64 @@ async function main() {
             await nav("Overview");
             await shown("14,963");
         });
+        await check("Download all eight SQL reports under the same combined filters", async () => {
+            await nav("SQL reports");
+            await page.locator("#filters [name=item]").fill("whole milk");
+            await page.locator("#filter-start").fill("2015-12-01");
+            await page.locator("#filter-end").fill("2015-12-30");
+            await page.locator("#filters [name=size]").fill("2");
+            await page.getByRole("button", {name: "Apply", exact: true}).click();
+            await sqlRow(["46", "46", "32", "92", "92", "2015-12-01", "2015-12-29"]);
+            const reports = {
+                overview: "baskets,members,items,basket_lines,record_rows,first_date,last_date",
+                featured: "item,baskets,record_rows", least: "item,baskets,record_rows",
+                members: "member,baskets", member_activity: "member,purchase_days,record_rows",
+                monthly: "month,baskets", sizes: "size,baskets", repeat: "member,item,purchase_days",
+            };
+            const csvCell = value => {
+                const text = String(value ?? "");
+                return /[",\r\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+            };
+            const checks = {};
+            for (const [query, header] of Object.entries(reports)) {
+                await page.locator("#sql-form select").selectOption(query);
+                const pendingResult = page.waitForResponse(response => {
+                    const requestUrl = new URL(response.url());
+                    return requestUrl.pathname === "/api/sql" && requestUrl.searchParams.get("query") === query;
+                });
+                await page.getByRole("button", {name: "Run report"}).click();
+                const {rows} = await (await pendingResult).json();
+                const link = page.locator("#sql-download");
+                await page.waitForFunction(value => {
+                    const link = document.getElementById("sql-download");
+                    return !link.hidden && new URL(link.href).searchParams.get("query") === value;
+                }, query);
+                const pendingDownload = page.waitForEvent("download");
+                await link.click();
+                const download = await pendingDownload;
+                const filename = query === "member_activity" ? "member-activity.csv" :
+                    "sql-" + query.replaceAll("_", "-") + ".csv";
+                assert.equal(download.suggestedFilename(), filename);
+                const data = await fs.readFile(await download.path(), "utf8");
+                const columns = header.split(",");
+                const expected = "\uFEFF" + [header, ...rows.map(row =>
+                    columns.map(column => csvCell(row[column])).join(","))].join("\r\n") + "\r\n";
+                assert.equal(data, expected);
+                checks[query] = {filename, rows: rows.length, matches_sql: true};
+                if (query === "overview") {
+                    await fs.writeFile(path.join(evidence, "sql-summary-46.csv"), data);
+                    await screenshot("03-sql-report");
+                }
+            }
+            await fs.writeFile(path.join(evidence, "report-csv-checks.json"), JSON.stringify({
+                filters: {item: "whole milk", start: "2015-12-01", end: "2015-12-30", size: 2},
+                reports: checks,
+            }, null, 2) + "\n");
+            await page.locator("#sql-form select").selectOption("overview");
+            await page.getByRole("button", {name: "Reset", exact: true}).click();
+            await nav("Overview");
+            await shown("14,963");
+        });
         await check("Narrow viewport can display the overview and no script errors occurred", async () => {
             await page.setViewportSize({width: 390, height: 844});
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));

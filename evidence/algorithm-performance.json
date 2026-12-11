@@ -1,0 +1,55 @@
+{
+  "environment": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "method": "Median milliseconds per call across nine rotating batches of 25, after equality checks. Ranking starts from a prebuilt graph. Fresh trees include grouping and construction on an open connection.",
+  "pair_top_k": {
+    "candidates": 6260,
+    "k": 15,
+    "leading_pair": [
+      "other vegetables",
+      "whole milk",
+      222
+    ],
+    "median_ms": {
+      "heap": 1.14208,
+      "full_sort": 3.05588
+    }
+  },
+  "neighbour_top_k": {
+    "anchor": "whole milk",
+    "minimum_shared": 10,
+    "candidates": 95,
+    "k": 5,
+    "ranked_products": [
+      "other vegetables",
+      "rolls/buns",
+      "soda",
+      "yogurt",
+      "sausage"
+    ],
+    "median_ms": {
+      "heap": 0.04448,
+      "full_sort": 0.04036
+    }
+  },
+  "december_all_products": {
+    "dates": 30,
+    "baskets": 539,
+    "median_ms": {
+      "cached_tree": 0.01189,
+      "fresh_tree": 1.63298,
+      "indexed_sql": 0.05581
+    }
+  },
+  "december_whole_milk_size_two": {
+    "dates": 24,
+    "baskets": 46,
+    "median_ms": {
+      "cached_tree": 0.0109,
+      "fresh_tree": 2.12844,
+      "indexed_sql": 0.39476
+    }
+  }
+}

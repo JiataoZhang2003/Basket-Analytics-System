@@ -196,6 +196,40 @@ class DatabaseTests(unittest.TestCase):
         filtered = self.app.read("/api/member-export", {"item": "b", "size": "2"}).decode("utf-8-sig")
         self.assertEqual(list(csv.DictReader(io.StringIO(filtered))), rows[:1])
 
+    def test_all_sql_exports_match_the_filtered_reports(self):
+        headers = {
+            "overview": "baskets,members,items,basket_lines,record_rows,first_date,last_date",
+            "featured": "item,baskets,record_rows",
+            "least": "item,baskets,record_rows",
+            "members": "member,baskets",
+            "member_activity": "member,purchase_days,record_rows",
+            "monthly": "month,baskets",
+            "sizes": "size,baskets",
+            "repeat": "member,item,purchase_days",
+        }
+        filters = {"member": "1", "item": "b", "start": "2015-01-01", "end": "2015-01-02", "size": "2"}
+        for query, header in headers.items():
+            with self.subTest(query=query):
+                values = {**filters, "query": query}
+                report = self.app.read("/api/sql", values)["rows"]
+                csv_data = self.app.read("/api/sql-export", values).decode("utf-8-sig")
+                self.assertEqual(csv_data.splitlines()[0], header)
+                self.assertEqual(list(csv.DictReader(io.StringIO(csv_data))), [
+                    {key: "" if value is None else str(value) for key, value in row.items()} for row in report
+                ])
+        self.assertEqual(self.app.read("/api/sql-export", {**filters, "query": "member_activity"}),
+                         self.app.read("/api/member-export", filters))
+
+    def test_report_csv_keeps_empty_headers_and_protects_product_text(self):
+        empty = self.app.read("/api/sql-export", {"query": "featured", "member": "99"})
+        self.assertEqual(empty.decode("utf-8-sig").splitlines(), ["item,baskets,record_rows"])
+        self.repo.save_basket({"member": "9", "date": "2015-02-02", "items": [["=1+2", 1]], "revision": 1})
+        exported = self.app.read("/api/sql-export", {"query": "featured", "member": "9"})
+        self.assertEqual(list(csv.DictReader(io.StringIO(exported.decode("utf-8-sig")))),
+                         [{"item": "'=1+2", "baskets": "1", "record_rows": "1"}])
+        with self.assertRaises(ValidationError):
+            self.app.read("/api/sql-export", {"query": "unknown"})
+
     def test_basket_business_key_is_stable_when_database_is_rebuilt(self):
         history = self.app.read("/api/export", {"member": "1"}).decode("utf-8-sig")
         before = list(csv.DictReader(io.StringIO(history)))

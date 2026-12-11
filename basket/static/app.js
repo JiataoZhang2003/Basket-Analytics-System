@@ -476,13 +476,17 @@ async function graph(version) {
 
 async function sql(version) {
     const query = $("sql-form").elements.query.value;
+    const download = $("sql-download");
+    download.hidden = true;
     const data = await request(url("/api/sql", {query}));
     if (version !== viewVersion) return;
     const memberReport = query === "member_activity";
     const rows = memberReport ? data.rows.slice(0, 25) : data.rows;
     $("sql-preview").hidden = rows.length === data.rows.length;
     $("sql-preview").textContent = `Showing ${format(rows.length)} of ${format(data.rows.length)} matching members.`;
-    $("sql-member-download").hidden = !memberReport;
+    download.href = url("/api/sql-export", {query});
+    download.textContent = memberReport ? "Export all matching members" : "Export report CSV";
+    download.hidden = false;
     const columns = rows.length ? Object.keys(rows[0]) : [];
     table("sql-table", columns.map(x => x.replaceAll("_", " ")), rows.map(row => columns.map(k => row[k])));
 }

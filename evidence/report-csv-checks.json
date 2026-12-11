@@ -1,0 +1,50 @@
+{
+  "filters": {
+    "item": "whole milk",
+    "start": "2015-12-01",
+    "end": "2015-12-30",
+    "size": 2
+  },
+  "reports": {
+    "overview": {
+      "filename": "sql-overview.csv",
+      "rows": 1,
+      "matches_sql": true
+    },
+    "featured": {
+      "filename": "sql-featured.csv",
+      "rows": 10,
+      "matches_sql": true
+    },
+    "least": {
+      "filename": "sql-least.csv",
+      "rows": 10,
+      "matches_sql": true
+    },
+    "members": {
+      "filename": "sql-members.csv",
+      "rows": 10,
+      "matches_sql": true
+    },
+    "member_activity": {
+      "filename": "member-activity.csv",
+      "rows": 46,
+      "matches_sql": true
+    },
+    "monthly": {
+      "filename": "sql-monthly.csv",
+      "rows": 1,
+      "matches_sql": true
+    },
+    "sizes": {
+      "filename": "sql-sizes.csv",
+      "rows": 1,
+      "matches_sql": true
+    },
+    "repeat": {
+      "filename": "sql-repeat.csv",
+      "rows": 0,
+      "matches_sql": true
+    }
+  }
+}

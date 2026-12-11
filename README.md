@@ -29,7 +29,7 @@ The browser and command-line import expect UTF-8 CSV with Member_number, Date an
 | Overview | Compare basket counts, member activity and product frequencies. The basket size pie updates with the filters. Expand **Daily basket activity** for the dates and basket counts in the current selection. Export counts for every matching member. |
 | Baskets | Page through saved baskets. Create, edit or delete a basket. Each item row includes its record-row count. |
 | Item relationships | Compare common product pairs. Enter a product and choose a rank, minimum shared baskets and BFS depth. The network shows up to six ranked direct neighbours and uses thicker edges for more shared baskets. Inspect support, confidence and lift separately. |
-| SQL reports | Run reports for the current selection. Example SQL and bound values are in evidence/sql_examples.txt. The member purchase-days report previews up to 25 matches and exports all matching members. |
+| SQL reports | Run any of the eight reports for the current selection and download its CSV from Results. The member purchase-days report previews up to 25 matches and exports all matching members. CSV files keep their column headings when a report finds no rows. |
 | Dataset & activity | Upload or restore a dataset, inspect the import audit, and review recorded import and CRUD activity. |
 
 Filters combine with AND. The product filter selects entire baskets containing the specified product. Use the calendar button next to a date field or enter a date as YYYY-MM-DD. From and Through include their dates. Distinct items matches the number of different products per basket. To inspect a member's basket count, apply the member filter and view the Overview or Monthly Activity report. Export saves all matching basket-product lines, including the other products in a basket selected by product.
@@ -81,7 +81,7 @@ The optional browser test uses Node.js, Playwright and Microsoft Edge. If Playwr
     npm install --no-save --no-package-lock playwright
     node tests/browser_check.cjs
 
-The browser test uses a temporary database. It exercises real upload, charts, SQL, export download, graph ranking, paging, insert, update, delete, invalid import and restore. It captures screenshots and writes the verification record to evidence.
+The browser test uses a temporary database. It exercises real upload, charts, SQL, all eight report CSV downloads, graph ranking, paging, insert, update, delete, invalid import and restore. It captures screenshots and writes the verification record to evidence.
 
     python build_evidence.py
 
@@ -105,6 +105,13 @@ The evidence builder expects the bundled database at its original import revisio
 | evidence/08-daily-date-range.png | Browser evidence of the daily search under the 46-basket filter |
 | evidence/09-co-occurrence-network.png | Browser evidence of the whole-milk network and ranked neighbours |
 | evidence/product-filter-comparison.json | Query plans, matching basket and line counts, and local benchmark timings for the previous and indexed queries |
+| evidence/algorithm-performance.json | Matching outputs and local timings for heap versus full sort and cached or fresh date trees versus SQL |
+| evidence/report-csv-checks.json | Browser checks that each report download matches the selected SQL result |
+| evidence/sql-summary-46.csv | Summary report CSV for the combined filter, with 46 baskets and 92 basket lines |
+
+To rerun comparisons of ranking and date search on a temporary copy of the bundled database:
+
+    python check_algorithm_performance.py
 
 To compare the product queries on the supplied database, including the exact basket IDs for all products:
 
