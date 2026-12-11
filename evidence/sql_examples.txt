@@ -1,0 +1,679 @@
+EXECUTED SQLITE QUERIES AND RESULTS
+
+Full results and algorithm evidence are in results.json.
+
+OVERVIEW
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,
+       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,
+       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,
+       MIN(s.day) AS first_date, MAX(s.day) AS last_date
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+
+Bindings: []
+
+[
+  {
+    "baskets": 14963,
+    "members": 3898,
+    "items": 167,
+    "basket_lines": 38006,
+    "record_rows": 38765,
+    "first_date": "2014-01-01",
+    "last_date": "2015-12-30"
+  }
+]
+
+FEATURED
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+GROUP BY i.item_id ORDER BY baskets DESC, i.name LIMIT 10
+
+Bindings: []
+
+[
+  {
+    "item": "whole milk",
+    "baskets": 2363,
+    "record_rows": 2502
+  },
+  {
+    "item": "other vegetables",
+    "baskets": 1827,
+    "record_rows": 1898
+  },
+  {
+    "item": "rolls/buns",
+    "baskets": 1646,
+    "record_rows": 1716
+  },
+  {
+    "item": "soda",
+    "baskets": 1453,
+    "record_rows": 1514
+  },
+  {
+    "item": "yogurt",
+    "baskets": 1285,
+    "record_rows": 1334
+  },
+  {
+    "item": "root vegetables",
+    "baskets": 1041,
+    "record_rows": 1071
+  },
+  {
+    "item": "tropical fruit",
+    "baskets": 1014,
+    "record_rows": 1032
+  },
+  {
+    "item": "bottled water",
+    "baskets": 908,
+    "record_rows": 933
+  },
+  {
+    "item": "sausage",
+    "baskets": 903,
+    "record_rows": 924
+  },
+  {
+    "item": "citrus fruit",
+    "baskets": 795,
+    "record_rows": 812
+  }
+]
+
+LEAST
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+GROUP BY i.item_id ORDER BY baskets, i.name LIMIT 10
+
+Bindings: []
+
+[
+  {
+    "item": "kitchen utensil",
+    "baskets": 1,
+    "record_rows": 1
+  },
+  {
+    "item": "preservation products",
+    "baskets": 1,
+    "record_rows": 1
+  },
+  {
+    "item": "baby cosmetics",
+    "baskets": 3,
+    "record_rows": 3
+  },
+  {
+    "item": "bags",
+    "baskets": 4,
+    "record_rows": 4
+  },
+  {
+    "item": "frozen chicken",
+    "baskets": 5,
+    "record_rows": 5
+  },
+  {
+    "item": "make up remover",
+    "baskets": 5,
+    "record_rows": 5
+  },
+  {
+    "item": "rubbing alcohol",
+    "baskets": 5,
+    "record_rows": 5
+  },
+  {
+    "item": "toilet cleaner",
+    "baskets": 5,
+    "record_rows": 5
+  },
+  {
+    "item": "salad dressing",
+    "baskets": 6,
+    "record_rows": 6
+  },
+  {
+    "item": "whisky",
+    "baskets": 8,
+    "record_rows": 8
+  }
+]
+
+MEMBERS
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT s.member_number AS member, COUNT(*) AS baskets
+FROM selected s GROUP BY s.member_number ORDER BY baskets DESC, member LIMIT 10
+
+Bindings: []
+
+[
+  {
+    "member": "1379",
+    "baskets": 11
+  },
+  {
+    "member": "2193",
+    "baskets": 11
+  },
+  {
+    "member": "2271",
+    "baskets": 11
+  },
+  {
+    "member": "3737",
+    "baskets": 11
+  },
+  {
+    "member": "4338",
+    "baskets": 11
+  },
+  {
+    "member": "1052",
+    "baskets": 10
+  },
+  {
+    "member": "1275",
+    "baskets": 10
+  },
+  {
+    "member": "1410",
+    "baskets": 10
+  },
+  {
+    "member": "1574",
+    "baskets": 10
+  },
+  {
+    "member": "1793",
+    "baskets": 10
+  }
+]
+
+MEMBER_ACTIVITY
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT s.member_number AS member, COUNT(DISTINCT s.transaction_id) AS purchase_days,
+       SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+GROUP BY s.member_number ORDER BY purchase_days DESC, member
+
+Bindings: []
+
+[
+  {
+    "member": "1379",
+    "purchase_days": 11,
+    "record_rows": 28
+  },
+  {
+    "member": "2193",
+    "purchase_days": 11,
+    "record_rows": 27
+  },
+  {
+    "member": "2271",
+    "purchase_days": 11,
+    "record_rows": 31
+  },
+  {
+    "member": "3737",
+    "purchase_days": 11,
+    "record_rows": 33
+  },
+  {
+    "member": "4338",
+    "purchase_days": 11,
+    "record_rows": 28
+  },
+  {
+    "member": "1052",
+    "purchase_days": 10,
+    "record_rows": 27
+  },
+  {
+    "member": "1275",
+    "purchase_days": 10,
+    "record_rows": 24
+  },
+  {
+    "member": "1410",
+    "purchase_days": 10,
+    "record_rows": 27
+  },
+  {
+    "member": "1574",
+    "purchase_days": 10,
+    "record_rows": 23
+  },
+  {
+    "member": "1793",
+    "purchase_days": 10,
+    "record_rows": 25
+  }
+]
+
+MONTHLY
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT substr(s.day, 1, 7) AS month, COUNT(*) AS baskets
+FROM selected s GROUP BY month ORDER BY month
+
+Bindings: []
+
+[
+  {
+    "month": "2014-01",
+    "baskets": 665
+  },
+  {
+    "month": "2014-02",
+    "baskets": 623
+  },
+  {
+    "month": "2014-03",
+    "baskets": 608
+  },
+  {
+    "month": "2014-04",
+    "baskets": 678
+  },
+  {
+    "month": "2014-05",
+    "baskets": 711
+  },
+  {
+    "month": "2014-06",
+    "baskets": 674
+  },
+  {
+    "month": "2014-07",
+    "baskets": 680
+  },
+  {
+    "month": "2014-08",
+    "baskets": 690
+  },
+  {
+    "month": "2014-09",
+    "baskets": 651
+  },
+  {
+    "month": "2014-10",
+    "baskets": 697
+  }
+]
+
+SIZES
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT size, COUNT(*) AS baskets FROM (
+    SELECT COUNT(*) AS size FROM selected s
+    JOIN basket_items bi ON bi.transaction_id = s.transaction_id GROUP BY s.transaction_id
+) GROUP BY size ORDER BY size
+
+Bindings: []
+
+[
+  {
+    "size": 1,
+    "baskets": 205
+  },
+  {
+    "size": 2,
+    "baskets": 10012
+  },
+  {
+    "size": 3,
+    "baskets": 2727
+  },
+  {
+    "size": 4,
+    "baskets": 1273
+  },
+  {
+    "size": 5,
+    "baskets": 338
+  },
+  {
+    "size": 6,
+    "baskets": 179
+  },
+  {
+    "size": 7,
+    "baskets": 113
+  },
+  {
+    "size": 8,
+    "baskets": 96
+  },
+  {
+    "size": 9,
+    "baskets": 19
+  },
+  {
+    "size": 10,
+    "baskets": 1
+  }
+]
+
+REPEAT
+
+WITH selected AS (SELECT t.* FROM transactions t)
+SELECT s.member_number AS member, i.name AS item, COUNT(*) AS purchase_days
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+GROUP BY s.member_number, i.item_id HAVING COUNT(*) > 1
+ORDER BY purchase_days DESC, member, item LIMIT 10
+
+Bindings: []
+
+[
+  {
+    "member": "1264",
+    "item": "tropical fruit",
+    "purchase_days": 4
+  },
+  {
+    "member": "1363",
+    "item": "whole milk",
+    "purchase_days": 4
+  },
+  {
+    "member": "1366",
+    "item": "whole milk",
+    "purchase_days": 4
+  },
+  {
+    "member": "1616",
+    "item": "whole milk",
+    "purchase_days": 4
+  },
+  {
+    "member": "1679",
+    "item": "rolls/buns",
+    "purchase_days": 4
+  },
+  {
+    "member": "2014",
+    "item": "yogurt",
+    "purchase_days": 4
+  },
+  {
+    "member": "2390",
+    "item": "other vegetables",
+    "purchase_days": 4
+  },
+  {
+    "member": "2394",
+    "item": "whole milk",
+    "purchase_days": 4
+  },
+  {
+    "member": "2432",
+    "item": "whole milk",
+    "purchase_days": 4
+  },
+  {
+    "member": "2448",
+    "item": "rolls/buns",
+    "purchase_days": 4
+  }
+]
+
+MILK_OCTOBER
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))
+SELECT i.name AS item, COUNT(*) AS baskets, SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+GROUP BY i.item_id ORDER BY baskets DESC, i.name LIMIT 10
+
+Bindings: ['2015-10-01', '2015-10-31', 'whole milk']
+
+[
+  {
+    "item": "whole milk",
+    "baskets": 105,
+    "record_rows": 112
+  },
+  {
+    "item": "other vegetables",
+    "baskets": 15,
+    "record_rows": 17
+  },
+  {
+    "item": "rolls/buns",
+    "baskets": 14,
+    "record_rows": 16
+  },
+  {
+    "item": "sausage",
+    "baskets": 13,
+    "record_rows": 13
+  },
+  {
+    "item": "citrus fruit",
+    "baskets": 9,
+    "record_rows": 9
+  },
+  {
+    "item": "yogurt",
+    "baskets": 9,
+    "record_rows": 9
+  },
+  {
+    "item": "bottled water",
+    "baskets": 8,
+    "record_rows": 8
+  },
+  {
+    "item": "bottled beer",
+    "baskets": 7,
+    "record_rows": 7
+  },
+  {
+    "item": "chocolate",
+    "baskets": 7,
+    "record_rows": 7
+  },
+  {
+    "item": "curd",
+    "baskets": 7,
+    "record_rows": 7
+  }
+]
+
+MILK_DECEMBER_SIZE_TWO
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.day >= ? AND t.day <= ? AND EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?) AND (SELECT COUNT(*) FROM basket_items x WHERE x.transaction_id = t.transaction_id) = ?)
+SELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,
+       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,
+       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,
+       MIN(s.day) AS first_date, MAX(s.day) AS last_date
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+
+Bindings: ['2015-12-01', '2015-12-30', 'whole milk', 2]
+
+[
+  {
+    "baskets": 46,
+    "members": 46,
+    "items": 32,
+    "basket_lines": 92,
+    "record_rows": 92,
+    "first_date": "2015-12-01",
+    "last_date": "2015-12-29"
+  }
+]
+
+MEMBER_1000_ACTIVITY
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.member_number = ?)
+SELECT s.member_number AS member, COUNT(DISTINCT s.transaction_id) AS purchase_days,
+       SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+GROUP BY s.member_number ORDER BY purchase_days DESC, member
+
+Bindings: ['1000']
+
+[
+  {
+    "member": "1000",
+    "purchase_days": 5,
+    "record_rows": 13
+  }
+]
+
+GRAPH CROSS-CHECK
+
+SELECT x.name AS first, y.name AS second, COUNT(*) AS shared_baskets
+FROM basket_items a
+JOIN basket_items b ON b.transaction_id = a.transaction_id
+JOIN items x ON x.item_id = a.item_id
+JOIN items y ON y.item_id = b.item_id
+WHERE x.name < y.name
+GROUP BY x.name, y.name
+ORDER BY shared_baskets DESC, first, second
+
+All 6260 SQL edges matched Python.
+
+QUERY PLAN
+
+EXPLAIN QUERY PLAN SELECT COUNT(*) FROM transactions WHERE day BETWEEN ? AND ?
+Bindings: ('2015-10-01', '2015-10-31')
+SEARCH transactions USING COVERING INDEX transactions_day (day>? AND day<?)
+
+MEMBER FILTER PLAN
+
+EXPLAIN QUERY PLAN WITH selected AS (SELECT t.* FROM transactions t WHERE t.member_number = ?)
+SELECT s.member_number AS member, COUNT(DISTINCT s.transaction_id) AS purchase_days,
+       SUM(bi.source_row_count) AS record_rows
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+GROUP BY s.member_number ORDER BY purchase_days DESC, member
+Bindings: ['1000']
+SEARCH t USING COVERING INDEX sqlite_autoindex_transactions_1 (member_number=?)
+SEARCH bi USING INDEX sqlite_autoindex_basket_items_1 (transaction_id=?)
+USE TEMP B-TREE FOR count(DISTINCT)
+USE TEMP B-TREE FOR ORDER BY
+
+PRODUCT FILTER PLAN
+
+EXPLAIN QUERY PLAN WITH selected AS (SELECT t.* FROM transactions t WHERE EXISTS (SELECT 1 FROM basket_items x JOIN items i ON i.item_id = x.item_id WHERE x.transaction_id = t.transaction_id AND i.name = ?))
+SELECT COUNT(DISTINCT s.transaction_id) AS baskets, COUNT(DISTINCT s.member_number) AS members,
+       COUNT(DISTINCT bi.item_id) AS items, COUNT(*) AS basket_lines,
+       COALESCE(SUM(bi.source_row_count), 0) AS record_rows,
+       MIN(s.day) AS first_date, MAX(s.day) AS last_date
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+Bindings: ['whole milk']
+USE TEMP B-TREE FOR count(DISTINCT)
+USE TEMP B-TREE FOR count(DISTINCT)
+USE TEMP B-TREE FOR count(DISTINCT)
+SCAN bi
+SEARCH t USING INTEGER PRIMARY KEY (rowid=?)
+CORRELATED SCALAR SUBQUERY 1
+SEARCH i USING COVERING INDEX sqlite_autoindex_items_1 (name=?)
+SEARCH x USING COVERING INDEX sqlite_autoindex_basket_items_1 (transaction_id=? AND item_id=?)
+
+CRUD TRACE ON A TEMPORARY DATABASE
+
+SQLite trace output shows bound values expanded. The application uses placeholders.
+
+SELECT revision FROM dataset_state WHERE singleton = 1
+
+SELECT transaction_id FROM transactions WHERE member_number='0001' AND day='2015-04-15'
+
+INSERT OR IGNORE INTO members VALUES ('0001')
+
+INSERT INTO transactions(member_number, day) VALUES ('0001','2015-04-15')
+
+INSERT OR IGNORE INTO items(name) VALUES ('tea')
+
+INSERT INTO basket_items SELECT 1, item_id, 1 FROM items WHERE name='tea'
+
+UPDATE dataset_state SET revision = revision + 1 WHERE singleton = 1
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.member_number = '0001')
+
+SELECT s.transaction_id, s.member_number, s.day AS date,
+       i.name AS item, bi.source_row_count AS record_rows, s.member_number || ':' || s.day AS basket_key
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+ORDER BY s.day, s.member_number, i.name
+
+SELECT revision FROM dataset_state WHERE singleton = 1
+
+SELECT transaction_id FROM transactions WHERE member_number='0001' AND day='2015-04-15'
+
+INSERT OR IGNORE INTO members VALUES ('0001')
+
+UPDATE transactions SET member_number='0001', day='2015-04-15' WHERE transaction_id=1
+
+DELETE FROM basket_items WHERE transaction_id=1
+
+INSERT OR IGNORE INTO items(name) VALUES ('tea')
+
+INSERT INTO basket_items SELECT 1, item_id, 2 FROM items WHERE name='tea'
+
+UPDATE dataset_state SET revision = revision + 1 WHERE singleton = 1
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.member_number = '0001')
+
+SELECT s.transaction_id, s.member_number, s.day AS date,
+       i.name AS item, bi.source_row_count AS record_rows, s.member_number || ':' || s.day AS basket_key
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+ORDER BY s.day, s.member_number, i.name
+
+SELECT revision FROM dataset_state WHERE singleton = 1
+
+DELETE FROM transactions WHERE transaction_id=1
+
+DELETE FROM transactions WHERE transaction_id=1
+
+UPDATE dataset_state SET revision = revision + 1 WHERE singleton = 1
+
+WITH selected AS (SELECT t.* FROM transactions t WHERE t.member_number = '0001')
+
+SELECT s.transaction_id, s.member_number, s.day AS date,
+       i.name AS item, bi.source_row_count AS record_rows, s.member_number || ':' || s.day AS basket_key
+FROM selected s JOIN basket_items bi ON bi.transaction_id = s.transaction_id
+JOIN items i ON i.item_id = bi.item_id
+ORDER BY s.day, s.member_number, i.name
+
+READ BACK
+{
+  "insert_result": [
+    {
+      "transaction_id": 1,
+      "member_number": "0001",
+      "date": "2015-04-15",
+      "item": "tea",
+      "record_rows": 1,
+      "basket_key": "0001:2015-04-15"
+    }
+  ],
+  "update_result": [
+    {
+      "transaction_id": 1,
+      "member_number": "0001",
+      "date": "2015-04-15",
+      "item": "tea",
+      "record_rows": 2,
+      "basket_key": "0001:2015-04-15"
+    }
+  ],
+  "delete_result": []
+}

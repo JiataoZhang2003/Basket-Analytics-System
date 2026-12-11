@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+data/practice.sqlite3
+data/rebuilt.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+node_modules/

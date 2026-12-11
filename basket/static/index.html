@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basket Analytics</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="shell header-inner">
+  <div class="brand"><span class="mark" aria-hidden="true">▥</span><span>Basket Analytics<small>SUPERMARKET DATA WORKSPACE</small></span></div>
+  <span id="source" class="source"></span>
+</div></header>
+<nav class="shell nav" aria-label="Workspace">
+  <button data-panel="overview" aria-current="page">Overview</button>
+  <button data-panel="baskets">Baskets</button>
+  <button data-panel="relationships">Item relationships</button>
+  <button data-panel="sql">SQL reports</button>
+  <button data-panel="data">Dataset &amp; activity</button>
+</nav>
+<main class="shell">
+  <form id="filters" class="filters" aria-label="Filter baskets">
+    <label>Member<input name="member" inputmode="numeric" pattern="[0-9]{1,24}" placeholder="All members"></label>
+    <label>Contains product<input name="item" maxlength="120" list="products" placeholder="All products"></label>
+    <div class="date-field">
+      <label for="filter-start">From</label>
+      <div class="date-entry">
+        <input id="filter-start" name="start" type="text" placeholder="YYYY-MM-DD" maxlength="10" autocomplete="off" spellcheck="false">
+        <button type="button" data-calendar="filter-start" aria-label="Open From calendar" aria-haspopup="dialog" aria-controls="date-calendar" title="Open From calendar"><span class="calendar-icon" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="date-field">
+      <label for="filter-end">Through</label>
+      <div class="date-entry">
+        <input id="filter-end" name="end" type="text" placeholder="YYYY-MM-DD" maxlength="10" autocomplete="off" spellcheck="false">
+        <button type="button" data-calendar="filter-end" aria-label="Open Through calendar" aria-haspopup="dialog" aria-controls="date-calendar" title="Open Through calendar"><span class="calendar-icon" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <label>Distinct items<input name="size" type="number" min="1" max="5000" placeholder="Any"></label>
+    <div class="actions"><button class="primary" type="submit">Apply</button><button type="reset">Reset</button></div>
+  </form>
+  <datalist id="products"></datalist>
+  <p id="scope" class="scope"></p>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section id="overview">
+    <div class="heading"><div><h1>Basket overview</h1><p id="date-span"></p></div><a class="button export">Export current selection ↓</a></div>
+    <div id="metrics" class="metrics"></div>
+    <div class="chart-grid">
+      <article class="card chart"><h2>Monthly basket activity</h2><p>Baskets per calendar month</p><canvas id="monthly" aria-label="Monthly basket activity"></canvas></article>
+      <article class="card chart"><h2>Most frequent products</h2><p>Baskets containing each product</p><canvas id="featured" aria-label="Most frequent products"></canvas></article>
+      <article class="card chart"><h2>Basket size</h2><p>Baskets by number of distinct products</p><canvas id="sizes" aria-label="Basket size distribution"></canvas></article>
+      <article class="card chart"><h2>Most active members</h2><p>Baskets per member</p><canvas id="members" aria-label="Most active members"></canvas>
+        <a class="button member-export">Export all matching members ↓</a></article>
+    </div>
+    <div class="chart-grid">
+      <article class="card"><h2>Least frequent products</h2><div id="least-table" class="table-wrap"></div></article>
+      <article class="card"><h2>Repeat purchases</h2><p>Same member and product across distinct days</p><div id="repeat-table" class="table-wrap"></div></article>
+    </div>
+  </section>
+  <section id="baskets" hidden>
+    <div class="heading"><div><h1>Browse baskets</h1><p>Each basket contains a member’s records for one date.</p></div>
+      <div class="actions"><button class="primary" id="new-basket">New basket</button><a class="button export">Export selection ↓</a></div></div>
+    <article class="card"><div id="basket-table" class="table-wrap"></div>
+      <div class="pager"><button id="prev">Previous</button><span id="page-label"></span><button id="next">Next</button></div>
+    </article>
+  </section>
+  <section id="relationships" hidden>
+    <div class="heading"><div><h1>Item relationships</h1><p id="graph-summary"></p></div></div>
+    <form id="graph-form" class="filters">
+      <label>Starting product<input name="anchor" list="products" placeholder="e.g. whole milk"></label>
+      <label>Minimum shared baskets<input type="number" name="minimum" min="1" value="10"></label>
+      <label>Rank by<select name="rank"><option value="count">Shared baskets</option><option value="confidence">Confidence</option><option value="lift">Lift</option></select></label>
+      <label>Max BFS depth<input type="number" name="depth" min="0" max="5" value="2"></label>
+      <button class="primary">Explore</button>
+    </form>
+    <div class="chart-grid">
+      <article class="card"><h2>Common pairs</h2><div id="pairs" class="table-wrap"></div></article>
+      <article class="card"><h2>Related products</h2><p id="anchor-summary"></p><p id="anchor-note" hidden></p><div id="recommendations" class="table-wrap"></div>
+        <p>Confidence is the share of starting-product baskets that contain the related product. Lift compares that share with the product’s frequency across the selected baskets.</p></article>
+    </div>
+    <article class="card"><h2>Breadth-first traversal</h2><p>Products grouped by shortest number of links from the starting product, using edges that meet the minimum shared-basket count.</p><div id="walk"></div></article>
+  </section>
+  <section id="sql" hidden>
+    <div class="heading"><div><h1>SQL reports</h1><p>Run a report, inspect its SQL and see the values used for the active filters.</p></div></div>
+    <form id="sql-form" class="filters"><label>Report<select name="query">
+      <option value="overview">Basket summary</option><option value="featured">Most frequent products</option>
+      <option value="least">Least frequent products</option><option value="members">Active members</option>
+      <option value="member_activity">Member purchase days and record rows</option>
+      <option value="monthly">Monthly activity</option><option value="sizes">Basket size</option>
+      <option value="repeat">Repeat purchases</option>
+    </select></label><button class="primary">Run report</button></form>
+    <article class="card"><h2>Query and parameters</h2><pre id="statement"></pre><p id="parameters"></p>
+      <h2>Results</h2><p id="sql-preview" hidden></p>
+      <p id="sql-member-download" hidden><a class="button member-export">Export all matching members</a></p>
+      <div id="sql-table" class="table-wrap"></div></article>
+  </section>
+  <section id="data" hidden>
+    <div class="heading"><div><h1>Dataset and activity</h1><p>Inspect the latest successful import and changes to the working database.</p></div></div>
+    <article class="card"><h2>Import dataset</h2><div class="actions">
+      <div class="file-picker">
+        <input id="file" type="file" accept=".csv,text/csv" hidden>
+        <button type="button" id="choose-file" aria-describedby="file-name">Choose file</button>
+        <span id="file-name" aria-live="polite">No file chosen</span>
+      </div>
+      <button class="primary" id="upload">Import CSV</button>
+      <button id="restore">Restore bundled dataset</button></div>
+      <p>Expected headers are Member_number, Date and itemDescription. Dates must use DD-MM-YYYY. A replacement discards changes in the working database.</p></article>
+    <div class="chart-grid"><article class="card"><h2>Import audit</h2><div id="audit" class="table-wrap"></div></article>
+    <article class="card"><h2>Name normalisation</h2><div id="normalisations" class="table-wrap"></div></article></div>
+    <article class="card"><h2>Activity log</h2><div id="activity" class="table-wrap"></div></article>
+  </section>
+</main>
+<dialog id="editor">
+  <form id="editor-form"><h2 id="editor-title">New basket</h2>
+    <div class="editor-grid"><label>Member<input name="member" required inputmode="numeric" pattern="[0-9]{1,24}"></label>
+    <div class="date-field">
+      <label for="basket-date">Date</label>
+      <div class="date-entry">
+        <input id="basket-date" name="date" type="text" aria-required="true" placeholder="YYYY-MM-DD" maxlength="10" autocomplete="off" spellcheck="false">
+        <button type="button" data-calendar="basket-date" aria-label="Open basket date calendar" aria-haspopup="dialog" aria-controls="date-calendar" title="Open basket date calendar"><span class="calendar-icon" aria-hidden="true"></span></button>
+      </div>
+    </div></div>
+    <div class="editor-labels"><span>Product</span><span>Record rows</span></div>
+    <div id="edit-rows"></div>
+    <button type="button" id="add-row">Add product</button>
+    <p id="editor-error" class="error" role="alert"></p>
+    <div class="actions"><button class="primary" type="submit">Save basket</button><button type="button" id="close-editor">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="date-calendar" aria-labelledby="calendar-title">
+  <h2 id="calendar-title">Choose a date</h2>
+  <div class="calendar-controls">
+    <button type="button" id="previous-month" aria-label="Previous month">‹</button>
+    <div class="date-field"><label for="calendar-month">Month</label><select id="calendar-month"></select></div>
+    <div class="date-field"><label for="calendar-year">Year</label><input id="calendar-year" type="number" min="1" max="9999" step="1"></div>
+    <button type="button" id="next-month" aria-label="Next month">›</button>
+  </div>
+  <div class="calendar-grid calendar-week" aria-hidden="true">
+    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+  </div>
+  <div class="calendar-grid" id="calendar-days" role="group" aria-label="Days of the month"></div>
+  <button type="button" id="cancel-calendar">Cancel</button>
+</dialog>
+<footer class="shell footer">Basket Analytics · Historical member transaction data</footer>
+</body>
+</html>

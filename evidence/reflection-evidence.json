@@ -1,0 +1,158 @@
+{
+  "basket_grain": {
+    "group_after_filtering_item_rows": 0,
+    "selected_baskets": 46,
+    "detail_lines": 92
+  },
+  "lift": {
+    "full_scope_baskets": 14963,
+    "conditioned_baskets": 2363,
+    "whole_milk_other_vegetables_count": 222,
+    "full_scope_lift": 0.7694304712706218,
+    "conditioned_lift": 1.0,
+    "conditioned_neighbours": 155,
+    "conditioned_neighbours_at_one": 155
+  },
+  "seed": 42,
+  "k": 5,
+  "sensitivity": [
+    {
+      "cutoff": "2015-07-01",
+      "train_baskets": 11484,
+      "test_baskets": 3436,
+      "popularity": {
+        "hits": 813,
+        "covered": 3436,
+        "hit_at_5": 0.23661233993015135,
+        "coverage": 1.0
+      },
+      "graph": {
+        "1": {
+          "count": {
+            "hits": 766,
+            "covered": 3436,
+            "hit_at_5": 0.2229336437718277,
+            "coverage": 1.0
+          },
+          "lift": {
+            "hits": 13,
+            "covered": 3436,
+            "hit_at_5": 0.0037834691501746217,
+            "coverage": 1.0
+          }
+        },
+        "5": {
+          "count": {
+            "hits": 749,
+            "covered": 3343,
+            "hit_at_5": 0.2179860302677532,
+            "coverage": 0.9729336437718277
+          },
+          "lift": {
+            "hits": 127,
+            "covered": 3343,
+            "hit_at_5": 0.0369615832363213,
+            "coverage": 0.9729336437718277
+          }
+        },
+        "10": {
+          "count": {
+            "hits": 706,
+            "covered": 3154,
+            "hit_at_5": 0.20547147846332944,
+            "coverage": 0.9179278230500582
+          },
+          "lift": {
+            "hits": 274,
+            "covered": 3154,
+            "hit_at_5": 0.07974388824214203,
+            "coverage": 0.9179278230500582
+          }
+        },
+        "20": {
+          "count": {
+            "hits": 591,
+            "covered": 2822,
+            "hit_at_5": 0.1720023282887078,
+            "coverage": 0.8213038416763678
+          },
+          "lift": {
+            "hits": 337,
+            "covered": 2822,
+            "hit_at_5": 0.09807916181606519,
+            "coverage": 0.8213038416763678
+          }
+        }
+      }
+    },
+    {
+      "cutoff": "2015-10-01",
+      "train_baskets": 13251,
+      "test_baskets": 1691,
+      "popularity": {
+        "hits": 410,
+        "covered": 1691,
+        "hit_at_5": 0.24246008279124778,
+        "coverage": 1.0
+      },
+      "graph": {
+        "1": {
+          "count": {
+            "hits": 404,
+            "covered": 1691,
+            "hit_at_5": 0.23891188645771733,
+            "coverage": 1.0
+          },
+          "lift": {
+            "hits": 5,
+            "covered": 1691,
+            "hit_at_5": 0.0029568302779420462,
+            "coverage": 1.0
+          }
+        },
+        "5": {
+          "count": {
+            "hits": 395,
+            "covered": 1665,
+            "hit_at_5": 0.23358959195742166,
+            "coverage": 0.9846244825547014
+          },
+          "lift": {
+            "hits": 70,
+            "covered": 1665,
+            "hit_at_5": 0.04139562389118864,
+            "coverage": 0.9846244825547014
+          }
+        },
+        "10": {
+          "count": {
+            "hits": 373,
+            "covered": 1593,
+            "hit_at_5": 0.22057953873447664,
+            "coverage": 0.9420461265523359
+          },
+          "lift": {
+            "hits": 107,
+            "covered": 1593,
+            "hit_at_5": 0.06327616794795979,
+            "coverage": 0.9420461265523359
+          }
+        },
+        "20": {
+          "count": {
+            "hits": 333,
+            "covered": 1446,
+            "hit_at_5": 0.19692489651094028,
+            "coverage": 0.8551153163808397
+          },
+          "lift": {
+            "hits": 165,
+            "covered": 1446,
+            "hit_at_5": 0.09757539917208752,
+            "coverage": 0.8551153163808397
+          }
+        }
+      }
+    }
+  ]
+}

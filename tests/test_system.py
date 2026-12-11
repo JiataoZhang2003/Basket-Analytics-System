@@ -1,0 +1,241 @@
+import csv
+import io
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from basket.domain import BasketFilter, ConflictError, CsvLoader, ItemGraph, ValidationError
+from basket.repository import BasketRepository
+from basket.web import Dashboard
+
+
+HEADER = b"Member_number,Date,itemDescription\n"
+SAMPLE = HEADER + (
+    b"1,01-01-2015,A\n1,01-01-2015,a \n1,01-01-2015,B\n"
+    b"2,01-01-2015,A\n2,01-01-2015,C\n1,02-01-2015,B\n1,02-01-2015,C\n"
+)
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CleaningTests(unittest.TestCase):
+    def setUp(self):
+        self.loader = CsvLoader()
+
+    def test_audit_reconciles_duplicates_and_normalisation(self):
+        a = self.loader.read(SAMPLE).audit
+        self.assertEqual((a["rows"], a["baskets"], a["basket_lines"], a["extra_rows"]), (7, 3, 6, 1))
+        self.assertEqual(a["normalised_rows"], 7)
+
+    def test_header_only_empty_file_and_incorrect_columns(self):
+        for content in (b"", HEADER, b"member,date,item\n1,01-01-2015,a\n"):
+            with self.subTest(content=content), self.assertRaises(ValidationError):
+                self.loader.read(content)
+
+    def test_invalid_date_missing_and_ragged_fields(self):
+        content = HEADER + b"1,31-02-2015,a\n2,01-01-2015, \n3,01-01-2015\n"
+        with self.assertRaisesRegex(ValidationError, "date: 1.*missing value: 1.*fields: 1"):
+            self.loader.read(content)
+
+    def test_strict_date_padding(self):
+        with self.assertRaisesRegex(ValidationError, "invalid DD-MM-YYYY"):
+            self.loader.read(HEADER + b"1,1-1-2015,a\n")
+
+    def test_invalid_encoding_and_bad_quotation(self):
+        for line in (b"1,01-01-2015,\xff", b'1,01-01-2015,"unfinished'):
+            with self.subTest(line=line), self.assertRaises(ValidationError):
+                self.loader.read(HEADER + line)
+
+    def test_quoted_csv_and_preserved_member_identity(self):
+        result = self.loader.read(b"\xef\xbb\xbf" + HEADER + b'001,29-02-2016," Tea, black "\n')
+        self.assertEqual(result.baskets[("001", "2016-02-29")]["tea, black"], 1)
+
+    def test_date_filter_order(self):
+        with self.assertRaises(ValidationError):
+            BasketFilter.parse({"start": "2015-02-01", "end": "2015-01-01"})
+
+
+class GraphTests(unittest.TestCase):
+    def test_weight_invariants_and_disconnected_vertices(self):
+        graph = ItemGraph([["a", "a", "b"], ["a", "c"], ["b", "c"], ["d"]])
+        self.assertEqual(graph.pairs(10), [("a", "b", 1), ("a", "c", 1), ("b", "c", 1)])
+        self.assertEqual(graph.neighbors["a"]["b"], graph.neighbors["b"]["a"])
+        self.assertNotIn("a", graph.neighbors["a"])
+        self.assertEqual(graph.frequency["a"], 2)
+        self.assertEqual(graph.bfs("a", 2), [("a", 0), ("b", 1), ("c", 1)])
+        self.assertEqual(graph.bfs("d", 2), [("d", 0)])
+        self.assertEqual(graph.bfs("unknown", 2), [])
+
+    def test_bfs_depth_and_edge_threshold(self):
+        graph = ItemGraph([["a", "b"], ["a", "b"], ["b", "c"], ["b", "c"], ["c", "d"]])
+        self.assertEqual(graph.bfs("a", 1, 2), [("a", 0), ("b", 1)])
+        self.assertEqual(graph.bfs("a", 5, 2), [("a", 0), ("b", 1), ("c", 2)])
+
+    def test_scores_ties_and_rank_validation(self):
+        graph = ItemGraph([["a", "b"], ["a", "c"], ["b"], ["b"]])
+        b, c = graph.recommend("a", 1, 10, "count")
+        self.assertEqual((b["item"], b["confidence"], b["support"]), ("b", 0.5, 0.25))
+        self.assertAlmostEqual(b["lift"], 2 / 3)
+        self.assertEqual(c["lift"], 2)
+        self.assertEqual(graph.recommend("a", 1, 1, "lift")[0]["item"], "c")
+        self.assertEqual(graph.recommend("a", 2, 10, "lift"), [])
+        with self.assertRaises(ValidationError):
+            graph.recommend("a", 1, 10, "unknown")
+
+
+class DatabaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = BasketRepository(Path(self.temp.name) / "test.sqlite3")
+        self.batch = CsvLoader().read(SAMPLE)
+        self.repo.load(self.batch, "fixture.csv")
+        self.app = Dashboard(self.repo, ROOT / "data/Supermarket_dataset_PAI.csv", 2, 8000000)
+
+    def test_all_core_sql_queries(self):
+        data = self.app.read("/api/analytics", {})
+        self.assertEqual(data["overview"]["record_rows"], 7)
+        self.assertEqual(data["overview"]["baskets"], 3)
+        self.assertEqual(data["overview"]["members"], 2)
+        self.assertEqual(data["overview"]["items"], 3)
+        self.assertEqual(data["overview"]["basket_lines"], 6)
+        self.assertEqual(data["featured"][0], {"item": "a", "baskets": 2, "record_rows": 3})
+        self.assertEqual(len(data["least"]), 3)
+        self.assertEqual(data["members"][0], {"member": "1", "baskets": 2})
+        self.assertEqual(data["monthly"], [{"month": "2015-01", "baskets": 3}])
+        self.assertEqual(data["sizes"], [{"size": 2, "baskets": 3}])
+        self.assertEqual(data["repeat"], [{"member": "1", "item": "b", "purchase_days": 2}])
+
+    def test_combined_filters_keep_whole_basket(self):
+        values = {"member": "1", "item": " A ", "start": "2015-01-01", "end": "2015-01-01", "size": "2"}
+        report = self.app.read("/api/sql", {**values, "query": "featured"})
+        self.assertEqual([r["item"] for r in report["rows"]], ["a", "b"])
+        self.assertEqual(report["parameters"], ["1", "2015-01-01", "2015-01-01", "a", 2])
+        self.assertEqual(self.app.read("/api/graph", {**values, "anchor": "a"})["pairs"], [("a", "b", 1)])
+
+    def test_empty_scope_and_invalid_report(self):
+        empty = self.app.read("/api/analytics", {"member": "99"})
+        self.assertEqual(empty["overview"]["record_rows"], 0)
+        self.assertEqual(empty["featured"], [])
+        sql = self.app.read("/api/sql", {"member": "99", "query": "overview"})
+        self.assertEqual(sql["rows"], [empty["overview"]])
+        with self.assertRaises(ValidationError):
+            self.app.read("/api/sql", {"query": "other"})
+
+    def test_pagination_and_export(self):
+        first = self.app.read("/api/baskets", {})
+        second = self.app.read("/api/baskets", {"page": "2"})
+        self.assertEqual(len(first["baskets"]), 2)
+        self.assertEqual(len(second["baskets"]), 1)
+        self.assertEqual(first["total"], 3)
+        self.assertEqual(self.app.read("/api/baskets", {"page": "99"})["page"], 2)
+        content = self.app.read("/api/export", {"item": "a"})
+        rows = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(sum(int(row["record_rows"]) for row in rows), 5)
+        self.assertEqual({row["basket_key"] for row in rows}, {"1:2015-01-01", "2:2015-01-01"})
+
+    def test_members_report_counts_days_and_rows_at_separate_grains(self):
+        content = self.app.read("/api/member-export", {})
+        rows = list(csv.DictReader(io.StringIO(content.decode("utf-8-sig"))))
+        self.assertEqual(rows, [
+            {"member": "1", "purchase_days": "2", "record_rows": "5"},
+            {"member": "2", "purchase_days": "1", "record_rows": "2"},
+        ])
+        filtered = self.app.read("/api/member-export", {"item": "b", "size": "2"}).decode("utf-8-sig")
+        self.assertEqual(list(csv.DictReader(io.StringIO(filtered))), rows[:1])
+
+    def test_basket_business_key_is_stable_when_database_is_rebuilt(self):
+        history = self.app.read("/api/export", {"member": "1"}).decode("utf-8-sig")
+        before = list(csv.DictReader(io.StringIO(history)))
+        self.repo.load(self.batch, "fixture.csv", replace=True, revision=1)
+        history = self.app.read("/api/export", {"member": "1"}).decode("utf-8-sig")
+        after = list(csv.DictReader(io.StringIO(history)))
+        self.assertEqual([row["basket_key"] for row in before], [row["basket_key"] for row in after])
+        self.assertNotEqual([row["transaction_id"] for row in before], [row["transaction_id"] for row in after])
+
+    def test_create_update_delete_and_activity(self):
+        basket_id = self.repo.save_basket({"member": "8", "date": "2015-02-01", "items": [["Z", 2]], "revision": 1})
+        self.assertEqual(self.app.read("/api/analytics", {})["overview"]["record_rows"], 9)
+        self.repo.save_basket({"member": "9", "date": "2015-02-02", "items": [["Z", 3], ["a", 1]], "revision": 2},
+                              basket_id)
+        self.assertEqual(self.app.read("/api/analytics", {"member": "9"})["overview"]["record_rows"], 4)
+        self.assertEqual(self.app.read("/api/graph", {"member": "9", "anchor": "a"})["pairs"], [("a", "z", 1)])
+        self.repo.delete_basket(basket_id, 3)
+        self.assertEqual(self.app.read("/api/analytics", {})["overview"]["baskets"], 3)
+        self.assertNotIn("z", self.app.read("/api/state", {})["products"])
+        self.assertEqual([r["action"] for r in self.app.read("/api/activity", {})],
+                         ["Delete basket", "Update basket", "Create basket", "Import"])
+
+    def test_conflict_stale_revision_and_duplicate_key(self):
+        existing = self.app.read("/api/baskets", {"member": "1"})["baskets"][0]
+        payload = {"member": "2", "date": "2015-01-01", "items": [["a", 1]], "revision": 1}
+        with self.assertRaises(ConflictError):
+            self.repo.save_basket(payload, existing["id"])
+        with self.assertRaises(ConflictError):
+            self.repo.delete_basket(existing["id"], 0)
+        self.assertEqual(self.app.read("/api/state", {})["revision"], 1)
+
+    def test_bad_edit_preserves_state(self):
+        for items in ([], [["x", 0]], [["x", 1], ["X ", 1]], [["x", True]]):
+            with self.subTest(items=items), self.assertRaises(ValidationError):
+                self.repo.save_basket({"member": "1", "date": "2015-03-01", "items": items, "revision": 1})
+        self.assertEqual(self.app.read("/api/state", {})["revision"], 1)
+
+    def test_atomic_rollback_and_foreign_key(self):
+        with self.assertRaises(sqlite3.IntegrityError), self.repo.connect(write=True) as conn:
+            conn.execute("INSERT INTO members VALUES ('7')")
+            conn.execute("INSERT INTO basket_items VALUES (999, 999, 1)")
+        with self.repo.connect() as conn:
+            self.assertIsNone(conn.execute("SELECT * FROM members WHERE member_number='7'").fetchone())
+
+    def test_idempotent_load_preserves_edits_explicit_restore_replaces(self):
+        self.repo.save_basket({"member": "9", "date": "2015-02-01", "items": [["z", 1]], "revision": 1})
+        self.assertEqual(self.repo.load(self.batch, "fixture.csv")["status"], "unchanged")
+        self.assertEqual(self.app.read("/api/analytics", {})["overview"]["baskets"], 4)
+        with self.assertRaises(ConflictError):
+            self.repo.load(self.batch, "fixture.csv", replace=True, revision=1)
+        self.repo.load(self.batch, "fixture.csv", replace=True, revision=2)
+        self.assertEqual(self.app.read("/api/analytics", {})["overview"]["baskets"], 3)
+
+    def test_invalid_replacement_leaves_saved_data(self):
+        with self.assertRaises(ValidationError):
+            self.app.import_file(HEADER + b"5,bad,a", "invalid.csv", True, 1)
+        self.assertEqual(self.app.read("/api/analytics", {})["overview"]["record_rows"], 7)
+        self.assertEqual(self.app.read("/api/state", {})["revision"], 1)
+
+    def test_apostrophe_is_bound_as_a_literal(self):
+        self.repo.save_basket({"member": "9", "date": "2015-02-01", "items": [["chef's tea", 1]], "revision": 1})
+        response = self.app.read("/api/sql", {"item": "chef's tea", "query": "featured"})
+        self.assertEqual(response["rows"][0]["item"], "chef's tea")
+        self.assertNotIn("chef's tea", response["sql"])
+        self.assertEqual(response["parameters"], ["chef's tea"])
+
+
+class ActualDataTests(unittest.TestCase):
+    def test_actual_data_and_graph_against_independent_sql(self):
+        with tempfile.TemporaryDirectory() as directory:
+            batch = CsvLoader().read((ROOT / "data/Supermarket_dataset_PAI.csv").read_bytes())
+            repo = BasketRepository(Path(directory) / "test.sqlite3")
+            repo.load(batch, "course data")
+            app = Dashboard(repo, None, 15, 8000000)
+            summary = app.read("/api/analytics", {})["overview"]
+            self.assertEqual((summary["record_rows"], summary["basket_lines"], summary["baskets"],
+                              summary["members"], summary["items"]), (38765, 38006, 14963, 3898, 167))
+            graph = app.read("/api/graph", {"anchor": "whole milk"})
+            with repo.connect() as conn:
+                pairs = conn.execute("""
+                    SELECT COUNT(*) FROM basket_items a JOIN basket_items b USING(transaction_id)
+                    JOIN items x ON a.item_id=x.item_id JOIN items y ON b.item_id=y.item_id
+                    WHERE x.name=? AND y.name=?
+                """, ("other vegetables", "whole milk")).fetchone()[0]
+                self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+                self.assertEqual(conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(graph["pairs"][0], ("other vegetables", "whole milk", pairs))
+            self.assertEqual(pairs, 222)
+            self.assertEqual((graph["vertices"], graph["edges"]), (167, 6260))
+            self.assertAlmostEqual(graph["recommendations"][0]["lift"], 0.76943047)
+
+
+if __name__ == "__main__":
+    unittest.main()

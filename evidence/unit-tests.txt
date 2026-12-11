@@ -1,0 +1,29 @@
+test_actual_data_and_graph_against_independent_sql (test_system.ActualDataTests.test_actual_data_and_graph_against_independent_sql) ... ok
+test_audit_reconciles_duplicates_and_normalisation (test_system.CleaningTests.test_audit_reconciles_duplicates_and_normalisation) ... ok
+test_date_filter_order (test_system.CleaningTests.test_date_filter_order) ... ok
+test_header_only_empty_file_and_incorrect_columns (test_system.CleaningTests.test_header_only_empty_file_and_incorrect_columns) ... ok
+test_invalid_date_missing_and_ragged_fields (test_system.CleaningTests.test_invalid_date_missing_and_ragged_fields) ... ok
+test_invalid_encoding_and_bad_quotation (test_system.CleaningTests.test_invalid_encoding_and_bad_quotation) ... ok
+test_quoted_csv_and_preserved_member_identity (test_system.CleaningTests.test_quoted_csv_and_preserved_member_identity) ... ok
+test_strict_date_padding (test_system.CleaningTests.test_strict_date_padding) ... ok
+test_all_core_sql_queries (test_system.DatabaseTests.test_all_core_sql_queries) ... ok
+test_apostrophe_is_bound_as_a_literal (test_system.DatabaseTests.test_apostrophe_is_bound_as_a_literal) ... ok
+test_atomic_rollback_and_foreign_key (test_system.DatabaseTests.test_atomic_rollback_and_foreign_key) ... ok
+test_bad_edit_preserves_state (test_system.DatabaseTests.test_bad_edit_preserves_state) ... ok
+test_basket_business_key_is_stable_when_database_is_rebuilt (test_system.DatabaseTests.test_basket_business_key_is_stable_when_database_is_rebuilt) ... ok
+test_combined_filters_keep_whole_basket (test_system.DatabaseTests.test_combined_filters_keep_whole_basket) ... ok
+test_conflict_stale_revision_and_duplicate_key (test_system.DatabaseTests.test_conflict_stale_revision_and_duplicate_key) ... ok
+test_create_update_delete_and_activity (test_system.DatabaseTests.test_create_update_delete_and_activity) ... ok
+test_empty_scope_and_invalid_report (test_system.DatabaseTests.test_empty_scope_and_invalid_report) ... ok
+test_idempotent_load_preserves_edits_explicit_restore_replaces (test_system.DatabaseTests.test_idempotent_load_preserves_edits_explicit_restore_replaces) ... ok
+test_invalid_replacement_leaves_saved_data (test_system.DatabaseTests.test_invalid_replacement_leaves_saved_data) ... ok
+test_members_report_counts_days_and_rows_at_separate_grains (test_system.DatabaseTests.test_members_report_counts_days_and_rows_at_separate_grains) ... ok
+test_pagination_and_export (test_system.DatabaseTests.test_pagination_and_export) ... ok
+test_bfs_depth_and_edge_threshold (test_system.GraphTests.test_bfs_depth_and_edge_threshold) ... ok
+test_scores_ties_and_rank_validation (test_system.GraphTests.test_scores_ties_and_rank_validation) ... ok
+test_weight_invariants_and_disconnected_vertices (test_system.GraphTests.test_weight_invariants_and_disconnected_vertices) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 1.756s
+
+OK

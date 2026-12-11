@@ -1,0 +1,7 @@
+{
+  "database": "data/baskets.sqlite3",
+  "default_csv": "data/Supermarket_dataset_PAI.csv",
+  "port": 8765,
+  "page_size": 15,
+  "max_upload_bytes": 8000000
+}
